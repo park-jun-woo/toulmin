@@ -254,6 +254,17 @@ results, _ = g.Evaluate(ctx, toulmin.EvalOption{Duration: true})                
 
 `EvalOption`으로 평가 동작을 제어한다: `Method` (Matrix/Recursive (planned)), `Trace` (TraceEntry 수집), `Duration` (규칙별 실행 시간 측정).
 
+### 텐서 평가 (Python, 선택)
+
+`evaluate_tensor`는 같은 판정을 PyTorch로 그래프 전체에 한꺼번에 계산한다(`pip install rulecat[torch]`. `import rulecat`에는 torch가 필요 없다). 노드는 위상 순서로 놓고, `f_counter[..., i, j]`와 `f_except[..., i, j]`에 공격자 `j < i`가 대상 `i`를 공격하는 세기를 넣는다(대각선과 그 위는 오류). 앞쪽 배치 차원은 브로드캐스트되고 결과는 미분 가능하다.
+
+```python
+from rulecat import evaluate_tensor
+verdict, applicability = evaluate_tensor(v, q, f_counter, f_except)  # v [..., N], q [N], f_* [..., N, N]
+```
+
+공격자는 `Graph.evaluate`처럼 자신의 최종 판정으로 기여한다(정확, 근사 없음). `by_level=True`는 서로 의존하지 않는 노드를 함께 계산하며 값은 같다. strict·`supersedes`·trace·`run`은 다루지 않는다.
+
 ### Spec
 
 spec 값은 `Spec` 인터페이스를 구현해야 한다:

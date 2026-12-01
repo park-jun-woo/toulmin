@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+torch = ["torch>=2.0"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rulecat"]
