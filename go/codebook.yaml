@@ -15,6 +15,13 @@ required:
     feature: "feature flag framework (rollout, toggle, percentage)"
     moderate: "content moderation framework (hate speech, spam, NSFW)"
     tangl: "TANGEUL parser and validator (markdown policy DSL)"
+    cache: "key-value cache with TTL (ported from ssac pkg/cache)"
+    config: "environment variable config lookup (ported from ssac pkg/config)"
+    errors: "service-layer error type with HTTP status/code (ported from ssac pkg/errors)"
+    mail: "SMTP mail sending (ported from ssac pkg/mail)"
+    pagination: "offset/cursor pagination response wrappers (ported from ssac pkg/pagination)"
+    redact: "slog attribute redaction of sensitive keys (ported from ssac pkg/redact)"
+    session: "session store with TTL (ported from ssac pkg/session)"
   type:
     command: "cobra command entrypoint"
     model: "domain struct (Claim, Ground, Rule, Node, Graph)"

@@ -20,3 +20,17 @@
 | `price` | 할인 판정 (쿠폰, 멤버십) | `Pricer.Evaluate` | `DiscountSpec`, `MemberSpec`, `BulkOrderSpec` |
 | `feature` | 피처 플래그 (롤아웃, 토글) | `Flags.IsEnabled` | `AttributeSpec`, `PercentageSpec`, `RegionSpec` |
 | `moderate` | 콘텐츠 모더레이션 (혐오, 스팸) | `Moderator.Review` | `ClassifierSpec`, `TrustScoreSpec`, `MinPostsSpec` |
+
+## Runtime (ported from ssac `pkg/`)
+
+레거시 ssac 런타임에서 복사한 패키지. rule/do 함수 꼴 포팅은 아직 하지 않았다 — 현재 API는 ssac 원래 꼴 그대로다.
+
+| Package | Domain | Key API | Spec Types |
+|---|---|---|---|
+| `cache` | TTL key-value 캐시 (memory 구현) | `Set`, `Get`, `Delete`, `NewMemoryCache` | — |
+| `session` | TTL 세션 저장소 (memory 구현) | `Set`, `Get`, `Delete`, `NewMemorySession` | — |
+| `mail` | SMTP 메일 발송 | `SendEmail`, `SendTemplateEmail` | — |
+| `config` | 환경변수 설정 읽기 | `Get`, `MustGet` | — |
+| `errors` | 서비스 계층 에러 (HTTP status/code) | `ServiceError`, `New`, `Wrap`, `WithDetails` | — |
+| `pagination` | offset/cursor 페이지 응답 래퍼 | `Page[T]`, `Cursor[T]` | — |
+| `redact` | slog 민감 키 마스킹 | `ReplaceAttr`, `DefaultKeys` | — |
