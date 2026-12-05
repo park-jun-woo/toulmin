@@ -5,7 +5,8 @@ package file
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // Delete is the file-delete do (@func delete): it removes key from the
-// FileModel set by Init. A missing input or a storage failure is returned
+// FileModel set by Init. A file that is already missing is success (HTTP
+// 204 either way); a missing input or another storage failure is returned
 // as an error.
 // Calling it before Init (no model configured) returns an error.
 func Delete(ctx toulmin.Context, specs toulmin.Specs) error {

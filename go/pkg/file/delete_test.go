@@ -1,5 +1,5 @@
 //ff:func feature=file type=util control=sequence
-//ff:what TestDelete — removes the stored file; input and storage errors pass through; before Init it is an error
+//ff:what TestDelete — removes the stored file; an already missing file is success; input errors pass through; before Init it is an error
 package file
 
 import (
@@ -28,8 +28,8 @@ func TestDelete(t *testing.T) {
 	if err := Delete(ctx, toulmin.Specs{}); err == nil {
 		t.Fatal("missing key: want error")
 	}
-	if err := Delete(ctx, key); err == nil {
-		t.Fatal("missing file: want error")
+	if err := Delete(ctx, key); err != nil {
+		t.Fatalf("already missing file must be success: %v", err)
 	}
 	Init(nil)
 	if err := Delete(ctx, key); err == nil {

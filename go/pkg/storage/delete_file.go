@@ -1,5 +1,5 @@
 //ff:func feature=storage type=util control=sequence
-//ff:what DeleteFile — do: deletes bucket/key from S3-compatible storage
+//ff:what DeleteFile — do: deletes bucket/key from S3-compatible storage (already missing is success)
 package storage
 
 import (
@@ -10,7 +10,9 @@ import (
 
 // DeleteFile is the object-delete do (@func deleteFile): it deletes
 // bucket/key, using endpoint (optional; MinIO etc.) when given. A missing
-// input, client setup failure or DeleteObject failure is an error.
+// input, client setup failure or DeleteObject failure is an error; a key that
+// is already missing (NoSuchKey or 404) is success, so deleting is
+// idempotent (HTTP 204 either way).
 func DeleteFile(ctx toulmin.Context, specs toulmin.Specs) error {
 	bucket, err := toulmin.Arg[string](ctx, specs, "bucket")
 	if err != nil {
@@ -37,5 +39,8 @@ func DeleteFile(ctx toulmin.Context, specs toulmin.Specs) error {
 		Bucket: aws.String(bucket),
 		Key:    aws.String(key),
 	})
+	if isNotFound(err) {
+		return nil
+	}
 	return err
 }

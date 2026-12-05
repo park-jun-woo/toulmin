@@ -56,7 +56,7 @@ S3 객체를 지운다.
 | `endpoint` | in (선택) | string | 사용자 지정 엔드포인트 |
 | `region` | in | string | AWS 리전 |
 
-오류: 입력 누락·타입 오류, 클라이언트 설정 실패, `DeleteObject` 실패.
+오류: 입력 누락·타입 오류, 클라이언트 설정 실패, `DeleteObject` 실패. 이미 없는 객체(NoSuchKey·404)는 성공(HTTP 204).
 
 ## 내부 구현
 
