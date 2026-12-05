@@ -14,8 +14,9 @@
 | 이름 | 꼴 | in | out | 설명 |
 |---|---|---|---|---|
 | HashPassword | do | `password: string` | `hashed-password: string` | 평문 비밀번호를 bcrypt 해시로 변환 (cost = `bcrypt.DefaultCost`). 72바이트 초과 등 bcrypt 오류는 그대로 돌려준다 |
-| VerifyPassword | rule | `password-hash: string`, `password: string` | — | 해시와 평문이 일치하면 +1, 아니면 -1. 근거는 `bcrypt.ErrMismatchedHashAndPassword`·`bcrypt.ErrHashTooShort` 등 또는 입력 오류. `@error 401` |
-| GenerateResetToken | do | — | `token: string` | 32바이트 랜덤 hex 토큰(64자) |
+| VerifyPassword | rule | `password-hash: string` (선택), `password: string` | — | 해시와 평문이 일치하면 +1, 아니면 -1. 해시가 없거나 비면(없는 계정·비밀번호 없는 계정) `DummyHash`로 비교해 시간을 맞추고 -1, 근거 `ErrNoPasswordHash`. 그 밖의 근거는 bcrypt 오류 또는 입력 오류. `@error 401` |
+| GenerateResetToken | do | — | `token: string`, `hash: string` | `NewOpaqueToken`과 같다(ssac `@func generateResetToken` 이름 유지) |
+| NewOpaqueToken | do | — | `token: string`, `hash: string` | 32바이트 난수 hex 불투명 토큰(64자)과 그 SHA-256 hex(`crypto.HashToken`과 같은 값). 재설정·인증·2단계 대기·재인증 토큰용, 저장은 해시만 |
 | IssueToken | do | `claims: any` (선택) | `access-token: string`, `expires-at: time.Time` | claims + `exp`(now + `AccessTTL`)로 HS256 액세스 토큰 서명 |
 | RefreshToken | do | `claims: any` (선택) | `refresh-token: string`, `expires-at: time.Time` | 같은 방식으로 `RefreshTTL` 리프레시 토큰 서명. 저장은 하지 않는다(`CreateRefresh`) |
 | CreateRefresh | do | `token: string`, `claims: any` (선택), `expires-at: time.Time` | — | 기본 store에 새 refresh token 행 저장(Login 흐름: `RefreshToken` → `CreateRefresh`). store 미설정·store 오류는 업무를 멈춘다 |

@@ -15,3 +15,7 @@ var ErrRefreshTokenNotFound = errors.New("refresh token not found or revoked")
 // Indicates potential token theft; RefreshRotate with
 // detect-reuse-logout-all revokes the whole claim family.
 var ErrRefreshTokenReused = errors.New("refresh token reuse detected")
+
+// ErrNoPasswordHash — VerifyPassword evidence when password-hash is empty
+// (no such account, or an account without a password).
+var ErrNoPasswordHash = errors.New("auth: no password hash")

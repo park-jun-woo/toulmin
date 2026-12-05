@@ -20,6 +20,12 @@ in:
 	"GenerateResetToken": {Fn: GenerateResetToken, Usage: `
 out:
   token: string
+  hash: string
+`},
+	"NewOpaqueToken": {Fn: NewOpaqueToken, Usage: `
+out:
+  token: string
+  hash: string
 `},
 	"IssueToken": {Fn: IssueToken, Usage: `
 in:
