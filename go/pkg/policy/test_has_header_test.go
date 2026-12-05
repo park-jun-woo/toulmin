@@ -13,17 +13,18 @@ func TestHasHeader(t *testing.T) {
 		name    string
 		headers map[string]string
 		header  string
-		want    bool
+		want    float64
 	}{
-		{"has token", map[string]string{"X-Internal-Token": "secret"}, "X-Internal-Token", true},
-		{"no token", map[string]string{}, "X-Internal-Token", false},
-		{"empty token", map[string]string{"X-Internal-Token": ""}, "X-Internal-Token", false},
+		{"has token", map[string]string{"X-Internal-Token": "secret"}, "X-Internal-Token", 1},
+		{"no token", map[string]string{}, "X-Internal-Token", -1},
+		{"empty token", map[string]string{"X-Internal-Token": ""}, "X-Internal-Token", -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("headers", tt.headers)
-			got, _ := HasHeader(ctx, toulmin.Specs{&HeaderSpec{Header: tt.header}})
+			specs := toulmin.Specs{toulmin.InSpec{Name: "headers", Path: []string{"headers"}}, &HeaderSpec{Header: tt.header}}
+			got, _ := HasHeader(ctx, specs)
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

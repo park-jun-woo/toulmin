@@ -1,19 +1,28 @@
 //ff:func feature=policy type=rule control=sequence
-//ff:what HasHeader: spec(*HeaderSpec)으로 지정된 헤더가 존재하는지 판정
+//ff:what HasHeader: headers 에 기준 header(HeaderSpec 또는 in header) 값이 비어 있지 않으면 +1
 package policy
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// HasHeader checks if the request has a non-empty header specified by spec.
-func HasHeader(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	headers, _ := ctx.Get("headers")
-	if len(specs) == 0 {
-		return false, nil
+// HasHeader is a rule: +1 when headers holds a non-empty value for the
+// header name, -1 otherwise. The header name is input header; it is also
+// accepted as the typed Spec HeaderSpec (looked up by type among specs, wins
+// over input header). headers is optional (missing means none). A missing
+// header name or a mistyped input gives -1 with the input error as evidence.
+func HasHeader(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	name := ""
+	var err error
+	if hs, ok := specs.Find("HeaderSpec").(*HeaderSpec); ok {
+		name = hs.Header
+	} else if name, err = toulmin.Arg[string](ctx, specs, "header"); err != nil {
+		return -1, err
 	}
-	b := specs[0].(*HeaderSpec)
-	h, ok := headers.(map[string]string)
-	if !ok {
-		return false, nil
+	headers, err := toulmin.OptArg[map[string]string](ctx, specs, "headers")
+	if err != nil {
+		return -1, err
 	}
-	return h[b.Header] != "", nil
+	if headers[name] == "" {
+		return -1, nil
+	}
+	return 1, nil
 }

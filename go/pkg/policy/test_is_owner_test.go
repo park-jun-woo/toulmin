@@ -9,17 +9,22 @@ import (
 )
 
 func TestIsOwner(t *testing.T) {
-	ob := &OwnerSpec{}
+	specs := toulmin.Specs{
+		&OwnerSpec{},
+		toulmin.InSpec{Name: "user", Path: []string{"user"}},
+		toulmin.InSpec{Name: "user-id", Path: []string{"userID"}},
+		toulmin.InSpec{Name: "resource-owner", Path: []string{"resourceOwner"}},
+	}
 	tests := []struct {
 		name          string
 		user          any
 		userID        string
 		resourceOwner string
-		want          bool
+		want          float64
 	}{
-		{"owner", &testUser{ID: "u1"}, "u1", "u1", true},
-		{"not owner", &testUser{ID: "u1"}, "u1", "u2", false},
-		{"nil user", nil, "", "u1", false},
+		{"owner", &testUser{ID: "u1"}, "u1", "u1", 1},
+		{"not owner", &testUser{ID: "u1"}, "u1", "u2", -1},
+		{"nil user", nil, "", "u1", -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -27,7 +32,7 @@ func TestIsOwner(t *testing.T) {
 			ctx.Set("user", tt.user)
 			ctx.Set("userID", tt.userID)
 			ctx.Set("resourceOwner", tt.resourceOwner)
-			got, _ := IsOwner(ctx, toulmin.Specs{ob})
+			got, _ := IsOwner(ctx, specs)
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

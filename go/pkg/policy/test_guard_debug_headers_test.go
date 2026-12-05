@@ -11,7 +11,7 @@ import (
 
 func TestGuardDebug_Headers(t *testing.T) {
 	g := toulmin.NewGraph("test:debug")
-	g.Rule(IsAuthenticated)
+	g.Rule(IsAuthenticated).With(toulmin.InSpec{Name: "user", Path: []string{"user"}})
 
 	handler := GuardDebug(g, buildTestCtxFn(&testUser{ID: "u1"}, "10.0.0.1", nil))(okHandler)
 

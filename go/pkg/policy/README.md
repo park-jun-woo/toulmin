@@ -15,11 +15,19 @@ import "github.com/park-jun-woo/toulmin/go/pkg/policy"
 ## Quick Start
 
 ```go
+// in binds a rule input to a ctx key filled by Guard (see "Context keys").
+in := func(name, key string) toulmin.InSpec {
+    return toulmin.InSpec{Name: name, Path: []string{key}}
+}
+
 g := toulmin.NewGraph("admin:users")
-auth := g.Rule(policy.IsAuthenticated)
-admin := g.Rule(policy.IsInRole).With(&policy.RoleSpec{Role: "admin"})
-blocked := g.Counter(policy.IsIPInList).With(&policy.IPListSpec{Purpose: "blocklist"})
-allowed := g.Except(policy.IsIPInList).With(&policy.IPListSpec{Purpose: "whitelist"})
+auth := g.Rule(policy.IsAuthenticated).With(in("user", "user"))
+admin := g.Rule(policy.IsInRole).With(&policy.RoleSpec{Role: "admin"}).
+    With(in("user", "user")).With(in("user-role", "role"))
+blocked := g.Counter(policy.IsIPInList).With(&policy.IPListSpec{Purpose: "blocklist"}).
+    With(in("client-ip", "clientIP"))
+allowed := g.Except(policy.IsIPInList).With(&policy.IPListSpec{Purpose: "whitelist"}).
+    With(in("client-ip", "clientIP"))
 blocked.Attacks(auth)
 allowed.Attacks(blocked)
 
@@ -29,18 +37,35 @@ mux.Handle("/admin/users", policy.Guard(g, buildCtx)(adminHandler))
 
 ## Rules
 
-`func(ctx toulmin.Context, specs toulmin.Specs) (bool, any)` — ctx provides per-request facts via Get/Set, specs is fixed criteria.
+`func(ctx toulmin.Context, specs toulmin.Specs) (float64, any)` — +1 holds, -1 does not; evidence is nil or the input error. Rules read no fixed ctx keys: every runtime fact is a named input (`toulmin.InSpec`, a ctx path or a literal). A criterion input can also come as its typed Spec (TANGL criterion clause or Go `.With`), found by type among specs; the typed Spec wins.
 
-| Rule | Spec | Description |
-|---|---|---|
-| `IsAuthenticated` | nil | User is not nil |
-| `IsInRole` | *RoleSpec | User role matches spec.Role (via RequestContext.Role) |
-| `IsOwner` | *OwnerSpec | User ID matches resource owner (via RequestContext.UserID/ResourceOwner) |
-| `IsIPInList` | *IPListSpec | Client IP in list (via RequestContext.IPBlocked) |
-| `IsRateLimited` | nil | Client IP is rate limited |
-| `HasHeader` | *HeaderSpec | Named header exists and is non-empty |
+| Rule | Inputs (`in:`) | Typed Spec | +1 when |
+|---|---|---|---|
+| `IsAuthenticated` | `user: any` | — | user is present and non-nil |
+| `IsInRole` | `user: any`, `user-role: string`, `role: string` | `*RoleSpec` for `role` | user present and user-role == role |
+| `IsOwner` | `user: any`, `user-id: string`, `resource-owner: string` | `*OwnerSpec` (accepted, no criterion) | user present and user-id == resource-owner |
+| `IsIPInList` | `list: []string`, `client-ip: string` | `*IPListSpec` for `list` | client-ip is in list |
+| `IsRateLimited` | `rate-limiter: RateLimiter`, `client-ip: string` | — | rate-limiter reports client-ip as limited |
+| `HasHeader` | `header: string`, `headers: map[string]string` | `*HeaderSpec` for `header` | headers[header] is non-empty |
 
-`Funcs` (`toulmin.Registry`) lists every rule above by Go function name for TANGL documents; Usage is empty because the rules read fixed ctx keys and typed specs.
+`user`, `headers` and `rate-limiter` are optional (missing → -1, or no headers); the others are required, and a missing or mistyped input gives -1 with the error as evidence. `Funcs` (`toulmin.Registry`) lists every rule above by Go function name with this Usage for TANGL documents.
+
+### Context keys
+
+`Guard` and `GuardDebug` fill the ctx from `RequestContext` under these keys; bind rule inputs to them with `toulmin.InSpec{Name: ..., Path: []string{key}}`.
+
+| Key | RequestContext field |
+|---|---|
+| `user` | `User` |
+| `role` | `Role` |
+| `userID` | `UserID` |
+| `resourceOwner` | `ResourceOwner` |
+| `resourceOwnerID` | `ResourceOwnerID` |
+| `clientIP` | `ClientIP` |
+| `ipBlocked` | `IPBlocked` |
+| `headers` | `Headers` |
+| `rateLimiter` | `RateLimiter` |
+| `metadata` | `Metadata` |
 
 ### Spec Types
 
@@ -101,7 +126,8 @@ mux.Handle("/admin", policy.Guard(g, buildCtx)(handler))
 r.GET("/admin", func(c *gin.Context) {
     rc := buildCtxFromGin(c)
     ctx := toulmin.NewContext()
-    ctx.Set("rc", rc)
+    ctx.Set("user", rc.User)          // the keys your rules' InSpecs point at
+    ctx.Set("role", rc.Role)
     results, _ := g.Evaluate(ctx)
     if results[0].Verdict <= 0 {
         c.AbortWithStatusJSON(403, gin.H{"error": "forbidden"})

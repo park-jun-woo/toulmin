@@ -11,8 +11,10 @@ import (
 
 func TestGuard_AuthenticatedAdmin(t *testing.T) {
 	g := toulmin.NewGraph("test:admin")
-	g.Rule(IsAuthenticated)
-	g.Rule(IsInRole).With(&RoleSpec{Role: "admin"})
+	g.Rule(IsAuthenticated).With(toulmin.InSpec{Name: "user", Path: []string{"user"}})
+	g.Rule(IsInRole).With(&RoleSpec{Role: "admin"}).
+		With(toulmin.InSpec{Name: "user", Path: []string{"user"}}).
+		With(toulmin.InSpec{Name: "user-role", Path: []string{"role"}})
 
 	handler := Guard(g, buildTestCtxFn(&testUser{ID: "u1", Role: "admin"}, "10.0.0.1", nil))(okHandler)
 

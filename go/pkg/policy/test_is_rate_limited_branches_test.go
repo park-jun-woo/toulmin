@@ -9,17 +9,22 @@ import (
 )
 
 func TestIsRateLimited_Branches(t *testing.T) {
+	specs := toulmin.Specs{
+		toulmin.InSpec{Name: "rate-limiter", Path: []string{"rateLimiter"}},
+		toulmin.InSpec{Name: "client-ip", Path: []string{"clientIP"}},
+	}
+
 	t.Run("limiter wrong type", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("clientIP", "1.2.3.4")
 		ctx.Set("rateLimiter", "not-a-limiter")
 
-		got, evidence := IsRateLimited(ctx, nil)
-		if got {
-			t.Errorf("expected false when rateLimiter is not a RateLimiter, got %v", got)
+		got, evidence := IsRateLimited(ctx, specs)
+		if got != -1 {
+			t.Errorf("expected -1 when rateLimiter is not a RateLimiter, got %v", got)
 		}
-		if evidence != nil {
-			t.Errorf("expected nil evidence, got %v", evidence)
+		if _, ok := evidence.(error); !ok {
+			t.Errorf("expected input error evidence, got %v", evidence)
 		}
 	})
 
@@ -27,9 +32,9 @@ func TestIsRateLimited_Branches(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("clientIP", "1.2.3.4")
 
-		got, _ := IsRateLimited(ctx, nil)
-		if got {
-			t.Errorf("expected false when rateLimiter is unset, got %v", got)
+		got, evidence := IsRateLimited(ctx, specs)
+		if got != -1 || evidence != nil {
+			t.Errorf("expected (-1, nil) when rateLimiter is unset, got (%v, %v)", got, evidence)
 		}
 	})
 
@@ -39,9 +44,9 @@ func TestIsRateLimited_Branches(t *testing.T) {
 		ctx.Set("rateLimiter", limiter)
 		ctx.Set("clientIP", 12345)
 
-		got, _ := IsRateLimited(ctx, nil)
-		if got {
-			t.Errorf("expected false when clientIP is not a string, got %v", got)
+		got, _ := IsRateLimited(ctx, specs)
+		if got != -1 {
+			t.Errorf("expected -1 when clientIP is not a string, got %v", got)
 		}
 	})
 }

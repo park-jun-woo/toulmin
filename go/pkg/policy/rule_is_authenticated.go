@@ -1,11 +1,15 @@
 //ff:func feature=policy type=rule control=sequence
-//ff:what IsAuthenticated: 사용자가 인증되었는지 판정
+//ff:what IsAuthenticated: 입력 user 가 있으면 +1, 없으면 -1
 package policy
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsAuthenticated returns true if the request has a non-nil user.
-func IsAuthenticated(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	user, _ := ctx.Get("user")
-	return user != nil, nil
+// IsAuthenticated is a rule: +1 when the input user is present and non-nil,
+// -1 otherwise (evidence nil). user is optional and may be of any type.
+func IsAuthenticated(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	user, _ := specs.Get(ctx, "user")
+	if user == nil {
+		return -1, nil
+	}
+	return 1, nil
 }

@@ -13,8 +13,8 @@ func TestGuard_IPBlocked(t *testing.T) {
 	blocklist := &IPListSpec{Purpose: "blocklist", List: []string{"1.2.3.4"}}
 
 	g := toulmin.NewGraph("test:ip")
-	auth := g.Rule(IsAuthenticated)
-	blocked := g.Counter(IsIPInList).With(blocklist)
+	auth := g.Rule(IsAuthenticated).With(toulmin.InSpec{Name: "user", Path: []string{"user"}})
+	blocked := g.Counter(IsIPInList).With(blocklist).With(toulmin.InSpec{Name: "client-ip", Path: []string{"clientIP"}})
 	blocked.Attacks(auth)
 
 	handler := Guard(g, buildTestCtxFn(&testUser{ID: "u1"}, "1.2.3.4", nil))(okHandler)

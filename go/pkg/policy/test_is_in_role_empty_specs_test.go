@@ -1,5 +1,5 @@
 //ff:func feature=policy type=rule control=sequence
-//ff:what TestIsInRole_EmptySpecs — covers IsInRole len(specs)==0 branch
+//ff:what TestIsInRole_EmptySpecs — covers IsInRole with no role criterion (neither RoleSpec nor input role)
 package policy
 
 import (
@@ -13,11 +13,15 @@ func TestIsInRole_EmptySpecs(t *testing.T) {
 	ctx.Set("user", &testUser{Role: "admin"})
 	ctx.Set("role", "admin")
 
-	got, evidence := IsInRole(ctx, toulmin.Specs{})
-	if got {
-		t.Errorf("expected false for empty specs, got %v", got)
+	specs := toulmin.Specs{
+		toulmin.InSpec{Name: "user", Path: []string{"user"}},
+		toulmin.InSpec{Name: "user-role", Path: []string{"role"}},
 	}
-	if evidence != nil {
-		t.Errorf("expected nil evidence, got %v", evidence)
+	got, evidence := IsInRole(ctx, specs)
+	if got != -1 {
+		t.Errorf("expected -1 without a role criterion, got %v", got)
+	}
+	if _, ok := evidence.(error); !ok {
+		t.Errorf("expected input error evidence, got %v", evidence)
 	}
 }

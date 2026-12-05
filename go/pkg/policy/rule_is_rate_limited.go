@@ -1,20 +1,27 @@
 //ff:func feature=policy type=rule control=sequence
-//ff:what IsRateLimited: 클라이언트가 rate limit에 걸렸는지 판정
+//ff:what IsRateLimited: rate-limiter 가 client-ip 를 제한 중이면 +1
 package policy
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsRateLimited checks if the client is rate limited.
-func IsRateLimited(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	rateLimiter, _ := ctx.Get("rateLimiter")
-	clientIP, _ := ctx.Get("clientIP")
-	rl, ok := rateLimiter.(RateLimiter)
-	if !ok {
-		return false, nil
+// IsRateLimited is a rule: +1 when rate-limiter reports client-ip as limited,
+// -1 otherwise. rate-limiter is optional (missing or nil gives -1, evidence
+// nil); client-ip is required. A missing or mistyped input gives -1 with the
+// input error as evidence.
+func IsRateLimited(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	limiter, err := toulmin.OptArg[RateLimiter](ctx, specs, "rate-limiter")
+	if err != nil {
+		return -1, err
 	}
-	cip, ok := clientIP.(string)
-	if !ok {
-		return false, nil
+	if limiter == nil {
+		return -1, nil
 	}
-	return rl.IsLimited(cip), nil
+	clientIP, err := toulmin.Arg[string](ctx, specs, "client-ip")
+	if err != nil {
+		return -1, err
+	}
+	if !limiter.IsLimited(clientIP) {
+		return -1, nil
+	}
+	return 1, nil
 }

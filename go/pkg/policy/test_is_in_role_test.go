@@ -9,24 +9,25 @@ import (
 )
 
 func TestIsInRole(t *testing.T) {
+	user := toulmin.InSpec{Name: "user", Path: []string{"user"}}
+	userRole := toulmin.InSpec{Name: "user-role", Path: []string{"role"}}
 	tests := []struct {
 		name    string
 		user    any
 		role    string
 		ctxRole string
-		want    bool
+		want    float64
 	}{
-		{"match", &testUser{Role: "admin"}, "admin", "admin", true},
-		{"mismatch", &testUser{Role: "user"}, "admin", "user", false},
-		{"nil user", nil, "admin", "", false},
+		{"match", &testUser{Role: "admin"}, "admin", "admin", 1},
+		{"mismatch", &testUser{Role: "user"}, "admin", "user", -1},
+		{"nil user", nil, "admin", "", -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("user", tt.user)
 			ctx.Set("role", tt.ctxRole)
-			rb := &RoleSpec{Role: tt.role}
-			got, _ := IsInRole(ctx, toulmin.Specs{rb})
+			got, _ := IsInRole(ctx, toulmin.Specs{user, userRole, &RoleSpec{Role: tt.role}})
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
