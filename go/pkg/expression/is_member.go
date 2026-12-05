@@ -1,19 +1,27 @@
-//ff:func feature=expression type=util control=sequence
-//ff:what isMember — "is in" membership of lhs in a string-list Spec (exact) or a comma-list rhs
+//ff:func feature=expression type=util control=selection
+//ff:what isMember — "is in" membership of lhs in a string-list Spec, an array ([]any, []string) or a comma-list rhs
 package expression
 
 import "fmt"
 
-// isMember mirrors tangl's eval.isInVals: a missing lhs is never a member; an
-// rhs
-// exposing StringList() (toulmin.StringListSpec) is matched exactly against
-// the lhs "%v" form; any other rhs is a comma-separated list in its "%v" form.
+// isMember mirrors tangl's eval.isInVals and extends it to arrays: a missing
+// lhs is never a member; an rhs exposing StringList()
+// (toulmin.StringListSpec) or a []string is matched exactly against the lhs
+// "%v" form; a []any (a TANGL array literal) matches when one element equals
+// lhs by the Equals rule; any other rhs is a comma-separated list in its "%v"
+// form (items trimmed).
 func isMember(lhs any, ok bool, rhs any) bool {
 	if !ok {
 		return false
 	}
-	if list, yes := rhs.(interface{ StringList() []string }); yes {
+	switch list := rhs.(type) {
+	case interface{ StringList() []string }:
 		return containsString(list.StringList(), fmt.Sprintf("%v", lhs))
+	case []string:
+		return containsString(list, fmt.Sprintf("%v", lhs))
+	case []any:
+		return containsEqual(lhs, list)
+	default:
+		return inCommaList(fmt.Sprintf("%v", lhs), fmt.Sprintf("%v", rhs))
 	}
-	return inCommaList(fmt.Sprintf("%v", lhs), fmt.Sprintf("%v", rhs))
 }

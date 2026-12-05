@@ -10,7 +10,7 @@ TANGL 조건식 규칙(`<조건> `이름` 이다`)이 하던 원자 판정을 ru
 
 - 양쪽을 `fmt.Sprintf("%v", …)` 문자열로 바꿔 비교한다. 그래서 `int64(5)`는 `"5"`와 같고, `true`는 `"true"`와 같다.
 - 크기 비교는 양쪽 `%v` 꼴을 `float64`로 읽는다. 어느 한쪽이라도 숫자로 읽히지 않으면 성립하지 않는다.
-- `IsIn`은 `list`가 `StringList()`를 가진 값(`toulmin.StringListSpec`)이면 원소와 exact match(대소문자·공백 구분, 쉼표도 데이터)하고, 그 밖이면 `list`의 `%v` 꼴을 쉼표로 나눠 앞뒤 공백을 떼고 비교한다.
+- `IsIn`은 `list`가 배열이면 원소와 비교한다. `[]any`(TANGL 배열 리터럴)는 원소마다 `Equals`와 같은 규칙(`%v` 꼴이 같음 — `int64(2)`는 `["2"]` 안에 있다)으로, `[]string`은 `value`의 `%v` 꼴과 exact match한다. `StringList()`를 가진 값(`toulmin.StringListSpec`)도 원소와 exact match(대소문자·공백 구분, 쉼표도 데이터)한다. 그 밖이면 `list`의 `%v` 꼴을 쉼표로 나눠 앞뒤 공백을 떼고 비교한다.
 - 부정형(`Not…`, `IsNot…`)은 tangl의 `not`처럼 긍정형의 결과를 뒤집는다. `IsNotEmpty`만 tangl의 기본 연산자 `is not empty`이고 결과는 `IsEmpty`의 반대와 같다.
 
 | 함수 | tangl 조건 (영어 / 한국어) | in |

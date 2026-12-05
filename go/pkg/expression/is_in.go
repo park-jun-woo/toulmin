@@ -4,10 +4,13 @@ package expression
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsIn is tangl's "is in": +1 when value is present and its "%v" form is an
-// item of list — exactly, when list is a toulmin.StringListSpec (anything with
-// StringList()); otherwise one of the comma-separated, space-trimmed items of
-// list's "%v" form. A missing value is -1.
+// IsIn is tangl's "is in": +1 when value is present and is an item of list.
+// list may be an array — a []any (TANGL array literal), whose elements are
+// compared with value by the Equals rule ("%v" form, so int64(2) is in
+// ["2"]), or a []string — or a toulmin.StringListSpec (anything with
+// StringList()); string-list items are matched exactly against value's "%v"
+// form. Any other list is a string of comma-separated, space-trimmed items
+// (its "%v" form). A missing value is -1.
 func IsIn(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
 	return judge(ctx, specs, "is in", "list", false)
 }
