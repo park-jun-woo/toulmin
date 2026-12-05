@@ -1,5 +1,5 @@
-//ff:func feature=engine type=validator control=sequence
-//ff:what validateParam — checks a param name is kebab-case and its type is a Go type expression
+//ff:func feature=engine type=validator control=selection
+//ff:what validateParam — checks a param name is kebab-case (or the in: wildcard "*") and its type is a Go type expression
 package toulmin
 
 import (
@@ -8,9 +8,13 @@ import (
 )
 
 // validateParam rejects names that are not lowercase kebab-case and types
-// that do not parse as a Go type expression.
-func validateParam(p Param) error {
-	if !kebabPattern.MatchString(p.Name) {
+// that do not parse as a Go type expression. The wildcard name "*" skips the
+// kebab check but is allowed only in the `in:` section.
+func validateParam(section string, p Param) error {
+	switch {
+	case p.Name == wildcardName && section != "in":
+		return fmt.Errorf("name %q (any input name) is allowed only in in:", wildcardName)
+	case p.Name != wildcardName && !kebabPattern.MatchString(p.Name):
 		return fmt.Errorf("name must be lowercase kebab-case")
 	}
 	expr, err := parser.ParseExpr(p.Type)

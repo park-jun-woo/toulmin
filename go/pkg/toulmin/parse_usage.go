@@ -11,7 +11,10 @@ import (
 // ParseUsage parses a FuncEntry.Usage YAML document. The top level is a map
 // with only the keys `in` and `out`; each is a map from a kebab-case name to a
 // Go type name. Type names that YAML would misread (starting with `[` or `*`)
-// must be quoted. An empty string is an empty Usage.
+// must be quoted. An empty string is an empty Usage. The quoted name "*" in
+// `in:` (`"*": any`) is a wildcard: the function takes any input names (each
+// of that type), so call sites' input names are not checked; it must be the
+// only `in:` entry and is parsed as Param{Name: "*"}.
 func ParseUsage(s string) (Usage, error) {
 	var u Usage
 	var doc yaml.Node

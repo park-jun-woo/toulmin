@@ -10,6 +10,7 @@ import (
 
 // parseUsageParams reads a `name: GoType` map in source order, rejecting
 // non-scalar entries, duplicate names, non-kebab names, and invalid types.
+// The `in:` wildcard "*" (any input name) must be the section's only entry.
 func parseUsageParams(section string, node yamlNode) ([]Param, error) {
 	if node.Kind != yaml.MappingNode {
 		return nil, fmt.Errorf("usage: %s must be a map of name: type", section)
@@ -26,10 +27,13 @@ func parseUsageParams(section string, node yamlNode) ([]Param, error) {
 		}
 		seen[k.Value] = true
 		p := Param{Name: k.Value, Type: v.Value}
-		if err := validateParam(p); err != nil {
+		if err := validateParam(section, p); err != nil {
 			return nil, fmt.Errorf("usage: %s.%s: %w", section, k.Value, err)
 		}
 		params = append(params, p)
+	}
+	if seen[wildcardName] && len(params) > 1 {
+		return nil, fmt.Errorf("usage: %s: %q (any input name) must be the only name", section, wildcardName)
 	}
 	return params, nil
 }

@@ -8,8 +8,8 @@ import (
 )
 
 // Validate checks each entry: Fn is a rule or a do, the key is the Go function
-// name of Fn, Usage parses with kebab-case names and Go types, and a rule has
-// no `out:`. Errors are reported for all entries in key order.
+// name of Fn, Usage parses with kebab-case names (or the lone `in:` wildcard
+// "*", see ParseUsage) and Go types, and a rule has no `out:`. Errors are reported for all entries in key order.
 func (r Registry) Validate() error {
 	names := make([]string, 0, len(r))
 	for name := range r {

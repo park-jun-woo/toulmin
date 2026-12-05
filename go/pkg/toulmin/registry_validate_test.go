@@ -1,5 +1,5 @@
 //ff:func feature=engine type=validator control=sequence
-//ff:what TestRegistryValidate — valid registry passes; every bad entry is reported in key order
+//ff:what TestRegistryValidate — valid registry (incl. in: wildcard) passes; every bad entry is reported in key order
 package toulmin
 
 import (
@@ -10,7 +10,7 @@ import (
 func TestRegistryValidate(t *testing.T) {
 	ok := Registry{
 		"RegRule": {Fn: RegRule, Usage: "in:\n  a: string\n"},
-		"RegBool": {Fn: RegBool},
+		"RegBool": {Fn: RegBool, Usage: "in:\n  \"*\": any\n"},
 		"RegDo":   {Fn: RegDo, Usage: "in:\n  a: string\nout:\n  a: int64\n"},
 	}
 	if err := ok.Validate(); err != nil {

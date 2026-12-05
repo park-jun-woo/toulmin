@@ -23,7 +23,7 @@
 
 ## Runtime (ported from ssac `pkg/`)
 
-ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있는 함수는 패키지마다 `var Funcs toulmin.Registry`에 있는 것뿐이다(R2). 인자·출력은 `toulmin.InSpec`/`OutSpec`으로 넘기고 함수는 `toulmin.Arg`·`OptArg`·`Specs.Get`으로 읽고 `Specs.Set`으로 쓴다. Usage(YAML `in:`/`out:`, kebab-case 이름 → Go 타입)는 각 `funcs.go`에 있다.
+ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있는 함수는 패키지마다 `var Funcs toulmin.Registry`에 있는 것뿐이다(R2). 인자·출력은 `toulmin.InSpec`/`OutSpec`으로 넘기고 함수는 `toulmin.Arg`·`OptArg`·`Specs.Get`으로 읽고 `Specs.Set`으로 쓴다. Usage(YAML `in:`/`out:`, kebab-case 이름 → Go 타입)는 각 `funcs.go`에 있다. `in:`에 이름 대신 `"*": any` 하나만 두면 와일드카드다 — 아무 입력 이름이나 받으므로 tangl은 그 함수의 인자 이름을 대조하지 않는다(`response.JSON`).
 
 | Package | rule | do | Go API |
 |---|---|---|---|
@@ -41,6 +41,7 @@ ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있
 | `pagination` | — | — | `Page[T]`, `Cursor[T]` |
 | `pgtypex` | — | — | `ToPg*`, `FromPg*`, `IsNilPg*`, `UUIDToString` |
 | `queue` | — | `Publish` | `Init`, `SetBackend`, `Subscribe`, `Start`, `Close`, `PublishTx` |
+| `response` | — | `JSON` | — |
 | `redact` | — | — | `ReplaceAttr`, `DefaultKeys` |
 | `storage` | — | `UploadFile`, `DeleteFile`, `PresignURL` | — |
 | `text` | — | `GenerateSlug`, `SanitizeHTML`, `TruncateText` | — |
