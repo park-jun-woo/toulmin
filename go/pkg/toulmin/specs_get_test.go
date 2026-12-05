@@ -1,0 +1,20 @@
+//ff:func feature=engine type=util control=sequence
+//ff:what TestSpecsGet — literal, ctx path, out spec of same name ignored, missing name
+package toulmin
+
+import "testing"
+
+func TestSpecsGet(t *testing.T) {
+	ctx := NewContext()
+	ctx.Set("exam-list", []int{1})
+	specs := Specs{OutSpec{Name: "list", Path: []string{"x"}}, InSpec{Name: "key", Value: "money"}, InSpec{Name: "list", Path: []string{"exam-list"}}}
+	if v, ok := specs.Get(ctx, "key"); !ok || v != "money" {
+		t.Fatalf("literal: %v %v", v, ok)
+	}
+	if v, ok := specs.Get(ctx, "list"); !ok || len(v.([]int)) != 1 {
+		t.Fatalf("path: %v %v", v, ok)
+	}
+	if _, ok := specs.Get(ctx, "none"); ok {
+		t.Fatal("missing name found")
+	}
+}
