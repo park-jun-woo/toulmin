@@ -9,25 +9,27 @@ import (
 )
 
 func TestIsAlreadyDiscounted_Branches(t *testing.T) {
+	meta := toulmin.Specs{toulmin.InSpec{Name: "request-metadata", Path: []string{"requestMetadata"}}}
+
 	t.Run("metadata wrong type", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("requestMetadata", "not-a-map")
 
-		got, evidence := IsAlreadyDiscounted(ctx, nil)
-		if got {
-			t.Errorf("expected false when requestMetadata is not a map[string]any, got %v", got)
+		got, evidence := IsAlreadyDiscounted(ctx, meta)
+		if got != -1 {
+			t.Errorf("expected -1 when requestMetadata is not a map[string]any, got %v", got)
 		}
-		if evidence != nil {
-			t.Errorf("expected nil evidence, got %v", evidence)
+		if _, ok := evidence.(error); !ok {
+			t.Errorf("expected error evidence, got %v", evidence)
 		}
 	})
 
 	t.Run("metadata unset", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 
-		got, _ := IsAlreadyDiscounted(ctx, nil)
-		if got {
-			t.Errorf("expected false when requestMetadata is unset, got %v", got)
+		got, _ := IsAlreadyDiscounted(ctx, meta)
+		if got != -1 {
+			t.Errorf("expected -1 when requestMetadata is unset, got %v", got)
 		}
 	})
 
@@ -35,9 +37,9 @@ func TestIsAlreadyDiscounted_Branches(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("requestMetadata", map[string]any{"discounted": "yes"})
 
-		got, _ := IsAlreadyDiscounted(ctx, nil)
-		if got {
-			t.Errorf("expected false when discounted field is not a bool, got %v", got)
+		got, _ := IsAlreadyDiscounted(ctx, meta)
+		if got != -1 {
+			t.Errorf("expected -1 when discounted field is not a bool, got %v", got)
 		}
 	})
 }

@@ -1,5 +1,5 @@
 //ff:func feature=price type=rule control=sequence
-//ff:what TestIsMemberLevel_Branches — covers empty specs and membership type-assertion failure branches of IsMemberLevel
+//ff:what TestIsMemberLevel_Branches — covers missing level and membership type-assertion failure branches of IsMemberLevel
 package price
 
 import (
@@ -9,16 +9,18 @@ import (
 )
 
 func TestIsMemberLevel_Branches(t *testing.T) {
-	t.Run("empty specs", func(t *testing.T) {
+	membership := toulmin.InSpec{Name: "membership", Path: []string{"membership"}}
+
+	t.Run("no member spec or level input", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("membership", "basic")
 
-		got, evidence := IsMemberLevel(ctx, toulmin.Specs{})
-		if got {
-			t.Errorf("expected false for empty specs, got %v", got)
+		got, evidence := IsMemberLevel(ctx, toulmin.Specs{membership})
+		if got != -1 {
+			t.Errorf("expected -1 without a level, got %v", got)
 		}
-		if evidence != nil {
-			t.Errorf("expected nil evidence, got %v", evidence)
+		if _, ok := evidence.(error); !ok {
+			t.Errorf("expected error evidence, got %v", evidence)
 		}
 	})
 
@@ -27,9 +29,9 @@ func TestIsMemberLevel_Branches(t *testing.T) {
 		ctx.Set("membership", 123)
 
 		mb := &MemberSpec{Level: "basic", Discount: &DiscountSpec{}}
-		got, _ := IsMemberLevel(ctx, toulmin.Specs{mb})
-		if got {
-			t.Errorf("expected false when membership is not a string, got %v", got)
+		got, _ := IsMemberLevel(ctx, toulmin.Specs{membership, mb})
+		if got != -1 {
+			t.Errorf("expected -1 when membership is not a string, got %v", got)
 		}
 	})
 
@@ -37,9 +39,9 @@ func TestIsMemberLevel_Branches(t *testing.T) {
 		ctx := toulmin.NewContext()
 
 		mb := &MemberSpec{Level: "basic", Discount: &DiscountSpec{}}
-		got, _ := IsMemberLevel(ctx, toulmin.Specs{mb})
-		if got {
-			t.Errorf("expected false when membership is unset, got %v", got)
+		got, _ := IsMemberLevel(ctx, toulmin.Specs{membership, mb})
+		if got != -1 {
+			t.Errorf("expected -1 when membership is unset, got %v", got)
 		}
 	})
 }

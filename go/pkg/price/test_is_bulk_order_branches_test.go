@@ -1,5 +1,5 @@
 //ff:func feature=price type=rule control=sequence
-//ff:what TestIsBulkOrder_Branches — covers empty specs and quantity type-assertion failure branches of IsBulkOrder
+//ff:what TestIsBulkOrder_Branches — covers missing minimum and quantity type-assertion failure branches of IsBulkOrder
 package price
 
 import (
@@ -9,16 +9,18 @@ import (
 )
 
 func TestIsBulkOrder_Branches(t *testing.T) {
-	t.Run("empty specs", func(t *testing.T) {
+	qty := toulmin.InSpec{Name: "quantity", Path: []string{"quantity"}}
+
+	t.Run("no bulk spec or min-quantity input", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("quantity", 100)
 
-		got, evidence := IsBulkOrder(ctx, toulmin.Specs{})
-		if got {
-			t.Errorf("expected false for empty specs, got %v", got)
+		got, evidence := IsBulkOrder(ctx, toulmin.Specs{qty})
+		if got != -1 {
+			t.Errorf("expected -1 without a minimum, got %v", got)
 		}
-		if evidence != nil {
-			t.Errorf("expected nil evidence, got %v", evidence)
+		if _, ok := evidence.(error); !ok {
+			t.Errorf("expected error evidence, got %v", evidence)
 		}
 	})
 
@@ -26,18 +28,18 @@ func TestIsBulkOrder_Branches(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("quantity", "not-an-int")
 
-		got, _ := IsBulkOrder(ctx, toulmin.Specs{&BulkOrderSpec{MinQuantity: 50}})
-		if got {
-			t.Errorf("expected false when quantity is not an int, got %v", got)
+		got, _ := IsBulkOrder(ctx, toulmin.Specs{qty, &BulkOrderSpec{MinQuantity: 50}})
+		if got != -1 {
+			t.Errorf("expected -1 when quantity is not a number, got %v", got)
 		}
 	})
 
 	t.Run("quantity unset", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 
-		got, _ := IsBulkOrder(ctx, toulmin.Specs{&BulkOrderSpec{MinQuantity: 50}})
-		if got {
-			t.Errorf("expected false when quantity is unset, got %v", got)
+		got, _ := IsBulkOrder(ctx, toulmin.Specs{qty, &BulkOrderSpec{MinQuantity: 50}})
+		if got != -1 {
+			t.Errorf("expected -1 when quantity is unset, got %v", got)
 		}
 	})
 }

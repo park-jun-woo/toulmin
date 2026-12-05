@@ -1,24 +1,27 @@
 //ff:func feature=price type=rule control=iteration dimension=1
-//ff:what HasActivePromotion: spec(DiscountSpec).Name의 프로모션이 활성인지 판정
+//ff:what HasActivePromotion — rule: 할인 이름의 프로모션(promotions)이 활성이면 +1(근거 할인), 아니면 -1
 package price
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// HasActivePromotion checks if the promotion named by spec.Name is active.
-func HasActivePromotion(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	promotions, _ := ctx.Get("promotions")
-	if len(specs) == 0 {
-		return false, nil
+// HasActivePromotion is a rule: +1 with the discount as evidence when
+// promotions holds an active promotion named like the discount, -1
+// otherwise. The discount is a typed *DiscountSpec when one is attached
+// (타입 Spec DiscountSpec로도 받는다), else the discount input. A missing or
+// mistyped input is -1 with the input error as evidence.
+func HasActivePromotion(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	db, err := discountArg(ctx, specs)
+	if err != nil {
+		return -1, err
 	}
-	db := specs[0].(*DiscountSpec)
-	ps, ok := promotions.([]Promotion)
-	if !ok {
-		return false, nil
+	promotions, err := toulmin.Arg[[]Promotion](ctx, specs, "promotions")
+	if err != nil {
+		return -1, err
 	}
-	for _, p := range ps {
+	for _, p := range promotions {
 		if p.Name == db.Name && p.Active {
-			return true, db
+			return 1, db
 		}
 	}
-	return false, nil
+	return -1, nil
 }

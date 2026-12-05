@@ -11,7 +11,10 @@ import (
 
 func TestPricerEvaluateTotalCapMaxNotPositiveCase(t *testing.T) {
 	g := toulmin.NewGraph("test:capzero")
-	g.Rule(HasCoupon).With(&DiscountSpec{Name: "A", Rate: 0.2})
+	g.Rule(HasCoupon).
+		With(toulmin.InSpec{Name: "base-price", Path: []string{"basePrice"}}).
+		With(toulmin.InSpec{Name: "coupons", Path: []string{"coupons"}}).
+		With(&DiscountSpec{Name: "A", Rate: 0.2})
 
 	totalCap := &DiscountSpec{Max: 0}
 	p := NewPricer(g, totalCap)

@@ -10,21 +10,22 @@ import (
 
 func TestHasActivePromotion(t *testing.T) {
 	db := &DiscountSpec{Name: "blackfriday", Fixed: 5000}
+	promos := toulmin.InSpec{Name: "promotions", Path: []string{"promotions"}}
 	tests := []struct {
 		name   string
 		promos []Promotion
-		want   bool
+		want   float64
 	}{
-		{"active", []Promotion{{Name: "blackfriday", Active: true}}, true},
-		{"inactive", []Promotion{{Name: "blackfriday", Active: false}}, false},
-		{"wrong name", []Promotion{{Name: "summer", Active: true}}, false},
-		{"no promos", nil, false},
+		{"active", []Promotion{{Name: "blackfriday", Active: true}}, 1},
+		{"inactive", []Promotion{{Name: "blackfriday", Active: false}}, -1},
+		{"wrong name", []Promotion{{Name: "summer", Active: true}}, -1},
+		{"no promos", nil, -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("promotions", tt.promos)
-			got, _ := HasActivePromotion(ctx, toulmin.Specs{db})
+			got, _ := HasActivePromotion(ctx, toulmin.Specs{promos, db})
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

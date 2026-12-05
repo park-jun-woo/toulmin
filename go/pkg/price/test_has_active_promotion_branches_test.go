@@ -1,5 +1,5 @@
 //ff:func feature=price type=rule control=sequence
-//ff:what TestHasActivePromotion_Branches — covers empty specs and promotions type-assertion failure branches of HasActivePromotion
+//ff:what TestHasActivePromotion_Branches — covers missing discount and promotions type-assertion failure branches of HasActivePromotion
 package price
 
 import (
@@ -9,16 +9,18 @@ import (
 )
 
 func TestHasActivePromotion_Branches(t *testing.T) {
-	t.Run("empty specs", func(t *testing.T) {
+	promos := toulmin.InSpec{Name: "promotions", Path: []string{"promotions"}}
+
+	t.Run("no discount spec or input", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("promotions", []Promotion{{Name: "blackfriday", Active: true}})
 
-		got, evidence := HasActivePromotion(ctx, toulmin.Specs{})
-		if got {
-			t.Errorf("expected false for empty specs, got %v", got)
+		got, evidence := HasActivePromotion(ctx, toulmin.Specs{promos})
+		if got != -1 {
+			t.Errorf("expected -1 without a discount, got %v", got)
 		}
-		if evidence != nil {
-			t.Errorf("expected nil evidence, got %v", evidence)
+		if _, ok := evidence.(error); !ok {
+			t.Errorf("expected error evidence, got %v", evidence)
 		}
 	})
 
@@ -27,9 +29,9 @@ func TestHasActivePromotion_Branches(t *testing.T) {
 		ctx.Set("promotions", "not-a-slice")
 
 		db := &DiscountSpec{Name: "blackfriday", Fixed: 5000}
-		got, _ := HasActivePromotion(ctx, toulmin.Specs{db})
-		if got {
-			t.Errorf("expected false when promotions is not a []Promotion, got %v", got)
+		got, _ := HasActivePromotion(ctx, toulmin.Specs{promos, db})
+		if got != -1 {
+			t.Errorf("expected -1 when promotions is not a []Promotion, got %v", got)
 		}
 	})
 
@@ -37,9 +39,9 @@ func TestHasActivePromotion_Branches(t *testing.T) {
 		ctx := toulmin.NewContext()
 
 		db := &DiscountSpec{Name: "blackfriday", Fixed: 5000}
-		got, _ := HasActivePromotion(ctx, toulmin.Specs{db})
-		if got {
-			t.Errorf("expected false when promotions is unset, got %v", got)
+		got, _ := HasActivePromotion(ctx, toulmin.Specs{promos, db})
+		if got != -1 {
+			t.Errorf("expected -1 when promotions is unset, got %v", got)
 		}
 	})
 }

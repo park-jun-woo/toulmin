@@ -10,8 +10,13 @@ import (
 
 func TestPricer_AppliedDiscountsList(t *testing.T) {
 	g := toulmin.NewGraph("test:list")
-	g.Rule(HasCoupon).With(&DiscountSpec{Name: "A", Rate: 0.1})
-	g.Rule(IsMemberLevel).With(&MemberSpec{Level: "basic", Discount: &DiscountSpec{Name: "basic", Rate: 0.05}})
+	g.Rule(HasCoupon).
+		With(toulmin.InSpec{Name: "base-price", Path: []string{"basePrice"}}).
+		With(toulmin.InSpec{Name: "coupons", Path: []string{"coupons"}}).
+		With(&DiscountSpec{Name: "A", Rate: 0.1})
+	g.Rule(IsMemberLevel).
+		With(toulmin.InSpec{Name: "membership", Path: []string{"membership"}}).
+		With(&MemberSpec{Level: "basic", Discount: &DiscountSpec{Name: "basic", Rate: 0.05}})
 
 	p := NewPricer(g, nil)
 	req := &PurchaseRequest{BasePrice: 100000}

@@ -1,26 +1,31 @@
 //ff:func feature=price type=rule control=sequence
-//ff:what IsMemberLevel: spec(MemberSpec)으로 사용자 멤버십 등급 비교
+//ff:what IsMemberLevel — rule: 멤버십(membership)이 기준 등급과 같으면 +1(근거 할인), 아니면 -1
 package price
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsMemberLevel checks if the user's membership matches spec.Level.
-// Returns the Discount as evidence if matched.
-func IsMemberLevel(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	membership, _ := ctx.Get("membership")
-	if len(specs) == 0 {
-		return false, nil
+// IsMemberLevel is a rule: +1 with the level's discount as evidence when
+// membership is non-empty and equals the wanted level, -1 otherwise. The
+// level and discount are a typed *MemberSpec's Level and Discount when one
+// is attached (타입 Spec MemberSpec로도 받는다), else the level input and
+// the optional discount input. A missing or mistyped input is -1 with the
+// input error as evidence.
+func IsMemberLevel(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	membership, err := toulmin.Arg[string](ctx, specs, "membership")
+	if err != nil {
+		return -1, err
 	}
-	mb := specs[0].(*MemberSpec)
-	ms, ok := membership.(string)
-	if !ok {
-		return false, nil
+	var level string
+	var discount *DiscountSpec
+	if mb, ok := specs.Find("MemberSpec").(*MemberSpec); ok {
+		level, discount = mb.Level, mb.Discount
+	} else if level, err = toulmin.Arg[string](ctx, specs, "level"); err != nil {
+		return -1, err
+	} else if discount, err = toulmin.OptArg[*DiscountSpec](ctx, specs, "discount"); err != nil {
+		return -1, err
 	}
-	if ms == "" {
-		return false, nil
+	if membership == "" || membership != level {
+		return -1, nil
 	}
-	if ms == mb.Level {
-		return true, mb.Discount
-	}
-	return false, nil
+	return 1, discount
 }

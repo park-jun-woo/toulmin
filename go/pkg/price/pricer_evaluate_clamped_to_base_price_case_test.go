@@ -10,8 +10,13 @@ import (
 
 func TestPricerEvaluateClampedToBasePriceCase(t *testing.T) {
 	g := toulmin.NewGraph("test:overbase")
-	g.Rule(HasCoupon).With(&DiscountSpec{Name: "A", Fixed: 80000})
-	g.Rule(HasActivePromotion).With(&DiscountSpec{Name: "bf", Fixed: 80000})
+	g.Rule(HasCoupon).
+		With(toulmin.InSpec{Name: "base-price", Path: []string{"basePrice"}}).
+		With(toulmin.InSpec{Name: "coupons", Path: []string{"coupons"}}).
+		With(&DiscountSpec{Name: "A", Fixed: 80000})
+	g.Rule(HasActivePromotion).
+		With(toulmin.InSpec{Name: "promotions", Path: []string{"promotions"}}).
+		With(&DiscountSpec{Name: "bf", Fixed: 80000})
 
 	p := NewPricer(g, nil)
 	req := &PurchaseRequest{BasePrice: 100000}

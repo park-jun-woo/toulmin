@@ -11,7 +11,10 @@ import (
 
 func TestPricerEvaluateTotalCapNotExceededCase(t *testing.T) {
 	g := toulmin.NewGraph("test:capnotexceeded")
-	g.Rule(HasCoupon).With(&DiscountSpec{Name: "A", Rate: 0.1})
+	g.Rule(HasCoupon).
+		With(toulmin.InSpec{Name: "base-price", Path: []string{"basePrice"}}).
+		With(toulmin.InSpec{Name: "coupons", Path: []string{"coupons"}}).
+		With(&DiscountSpec{Name: "A", Rate: 0.1})
 
 	totalCap := &DiscountSpec{Max: 50000}
 	p := NewPricer(g, totalCap)

@@ -12,8 +12,9 @@ func TestIsMemberLevel_NilUser(t *testing.T) {
 	ctx := toulmin.NewContext()
 	ctx.Set("membership", "")
 	mb := &MemberSpec{Level: "basic", Discount: &DiscountSpec{}}
-	got, _ := IsMemberLevel(ctx, toulmin.Specs{mb})
-	if got {
-		t.Error("expected false for nil user")
+	in := toulmin.InSpec{Name: "membership", Path: []string{"membership"}}
+	got, _ := IsMemberLevel(ctx, toulmin.Specs{in, mb})
+	if got != -1 {
+		t.Error("expected -1 for nil user")
 	}
 }

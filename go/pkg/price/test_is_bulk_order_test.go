@@ -9,21 +9,22 @@ import (
 )
 
 func TestIsBulkOrder(t *testing.T) {
+	qty := toulmin.InSpec{Name: "quantity", Path: []string{"quantity"}}
 	tests := []struct {
 		name string
 		qty  int
 		min  int
-		want bool
+		want float64
 	}{
-		{"bulk", 100, 50, true},
-		{"equal", 50, 50, true},
-		{"not bulk", 10, 50, false},
+		{"bulk", 100, 50, 1},
+		{"equal", 50, 50, 1},
+		{"not bulk", 10, 50, -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("quantity", tt.qty)
-			got, _ := IsBulkOrder(ctx, toulmin.Specs{&BulkOrderSpec{MinQuantity: tt.min}})
+			got, _ := IsBulkOrder(ctx, toulmin.Specs{qty, &BulkOrderSpec{MinQuantity: tt.min}})
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

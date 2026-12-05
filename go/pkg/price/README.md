@@ -4,7 +4,7 @@
 
 Price judgment framework built on toulmin defeats graph. Discount conditions are warrants, stacking conflicts are defeat edges, audit trail is built-in. Qualifier stays at 1.0 — discount info lives in spec where it belongs.
 
-User is `any` — the framework does not impose a concrete User type. Membership extraction is done via ctx fields.
+User is `any` — the framework does not impose a concrete User type. Membership is read from the `membership` input, which `Pricer.Evaluate` fills from `PriceContext.Membership`.
 
 ## Install
 
@@ -14,16 +14,25 @@ import "github.com/park-jun-woo/toulmin/go/pkg/price"
 
 ## Quick Start
 
+Rules read their inputs from `toulmin.InSpec`s (name → ctx path or literal). `Pricer.Evaluate` puts the request and price context into ctx under fixed keys (`basePrice`, `quantity`, `coupons`, `promotions`, `membership`, `requestMetadata`, ...), so the graph points each rule input at its key:
+
 ```go
+in := func(name, key string) toulmin.InSpec {
+    return toulmin.InSpec{Name: name, Path: []string{key}}
+}
+
 g := toulmin.NewGraph("product:discount")
-coupon := g.Rule(price.HasCoupon).With(&price.DiscountSpec{
-    Name: "SAVE30", Rate: 0.3, Max: 50000,
-})
-basic := g.Rule(price.IsMemberLevel).With(&price.MemberSpec{
-    Level: "basic",
-    Discount: &price.DiscountSpec{Name: "basic", Rate: 0.1},
-})
-noStack := g.Counter(price.IsAlreadyDiscounted)
+coupon := g.Rule(price.HasCoupon).
+    With(in("base-price", "basePrice")).
+    With(in("coupons", "coupons")).
+    With(&price.DiscountSpec{Name: "SAVE30", Rate: 0.3, Max: 50000})
+basic := g.Rule(price.IsMemberLevel).
+    With(in("membership", "membership")).
+    With(&price.MemberSpec{
+        Level:    "basic",
+        Discount: &price.DiscountSpec{Name: "basic", Rate: 0.1},
+    })
+noStack := g.Counter(price.IsAlreadyDiscounted).With(in("request-metadata", "requestMetadata"))
 noStack.Attacks(coupon)
 noStack.Attacks(basic)
 
@@ -65,15 +74,19 @@ type BulkOrderSpec struct {
 
 ## Rules
 
-| Rule | Spec | Description |
-|---|---|---|
-| `HasCoupon` | *DiscountSpec | Coupon applies (meets min price) |
-| `IsMemberLevel` | *MemberSpec | User membership matches Level (via ctx) |
-| `HasActivePromotion` | *DiscountSpec | Named promotion is active |
-| `IsAlreadyDiscounted` | nil | Purchase already discounted (Rebuttal) |
-| `IsBulkOrder` | *BulkOrderSpec | Order quantity >= spec.MinQuantity |
+Every rule returns +1 when it holds and -1 otherwise; a missing or mistyped input is -1 with the input error as evidence. Discount rules put the matched `*DiscountSpec` in the evidence for `Pricer`.
 
-All rules above are registered in `Funcs` (a `toulmin.Registry`, keyed by function name) for TANGL documents.
+| Rule | In | Criterion spec | Description |
+|---|---|---|---|
+| `HasCoupon` | `base-price: float64`, `coupons: []Coupon`, `discount: *DiscountSpec` | `*DiscountSpec` | Some coupon's MinPrice <= base price |
+| `IsMemberLevel` | `membership: string`, `level: string`, `discount: *DiscountSpec` (optional) | `*MemberSpec` (Level, Discount) | Membership matches the level |
+| `HasActivePromotion` | `promotions: []Promotion`, `discount: *DiscountSpec` | `*DiscountSpec` (Name) | Promotion named like the discount is active |
+| `IsAlreadyDiscounted` | `request-metadata: map[string]any` | - | Request metadata has discounted=true (Rebuttal) |
+| `IsBulkOrder` | `quantity: int64`, `min-quantity: int64` | `*BulkOrderSpec` (MinQuantity) | Order quantity >= minimum |
+
+The criterion (`discount`, `level`, `min-quantity`) comes from the typed spec when one is attached with `.With(spec)` (or a TANGL criterion clause), else from the named input. Numeric inputs accept float64, int64 (TANGL literals) or int.
+
+All rules above are registered in `Funcs` (a `toulmin.Registry`, keyed by function name) for TANGL documents, with the `in:` names above as Usage.
 
 ## Pricer
 

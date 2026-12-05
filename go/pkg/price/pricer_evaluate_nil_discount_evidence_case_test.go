@@ -10,7 +10,9 @@ import (
 
 func TestPricerEvaluateNilDiscountEvidenceCase(t *testing.T) {
 	g := toulmin.NewGraph("test:nildiscount")
-	g.Rule(IsMemberLevel).With(&MemberSpec{Level: "basic", Discount: nil})
+	g.Rule(IsMemberLevel).
+		With(toulmin.InSpec{Name: "membership", Path: []string{"membership"}}).
+		With(&MemberSpec{Level: "basic", Discount: nil})
 
 	p := NewPricer(g, nil)
 	req := &PurchaseRequest{BasePrice: 100000}
