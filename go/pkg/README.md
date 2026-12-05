@@ -48,6 +48,7 @@ ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있
 | `client` | — | `Describe` | — |
 | `config` | — | — | `Get`, `MustGet` |
 | `crypto` | `VerifyOTP` | `Encrypt`, `Decrypt`, `GenerateOTP`, `HashToken` | — |
+| `expression` | `IsEmpty`, `IsNotEmpty`, `Equals`, `NotEquals`, `IsIn`, `IsNotIn`, `IsGreaterThan`, `IsNotGreaterThan`, `IsLessThan`, `IsNotLessThan`, `IsAtLeast`, `IsNotAtLeast`, `IsAtMost`, `IsNotAtMost`, `IsTrue`, `IsNotTrue` | — | — |
 | `errors` | — | `Response` | `ServiceError`, `New`, `Wrap`, `WithDetails` |
 | `file` | — | `Upload`, `Download`, `Delete` | `Init`, `FileModel`, `NewLocalFile`, `NewS3File` |
 | `image` | — | `Thumbnail`, `OgImage` | — |
