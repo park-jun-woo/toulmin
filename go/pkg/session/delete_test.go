@@ -1,0 +1,27 @@
+//ff:func feature=session type=util control=sequence
+//ff:what TestDelete — removes the key from the model; a missing key input is an error
+package session
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+)
+
+func TestDelete(t *testing.T) {
+	m := NewMemorySession()
+	Init(m)
+	_ = m.Set(context.Background(), "k", "v", time.Minute)
+	ctx := toulmin.NewContext()
+	if err := Delete(ctx, toulmin.Specs{toulmin.InSpec{Name: "key", Value: "k"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := m.Get(context.Background(), "k"); got != "" {
+		t.Fatalf("still stored: %q", got)
+	}
+	if err := Delete(ctx, toulmin.Specs{}); err == nil {
+		t.Fatal("expected missing key error")
+	}
+}
