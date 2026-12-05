@@ -1,5 +1,5 @@
 //ff:type feature=crypto type=model
-//ff:what Funcs — the crypto package's TANGL-callable functions (Encrypt, Decrypt, GenerateOTP, VerifyOTP)
+//ff:what Funcs — the crypto package's TANGL-callable functions (Encrypt, Decrypt, GenerateOTP, VerifyOTP, HashToken)
 package crypto
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
@@ -32,5 +32,11 @@ out:
 in:
   code: string
   secret: string
+`},
+	"HashToken": {Fn: HashToken, Usage: `
+in:
+  token: string
+out:
+  hash: string
 `},
 }

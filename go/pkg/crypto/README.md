@@ -14,6 +14,7 @@ AES-256-GCM 대칭 암·복호화와 TOTP 기반 OTP 생성·검증 패키지 (s
 | `Decrypt` | do | `ciphertext: string`, `key: string` | `plaintext: string` |
 | `GenerateOTP` | do | `issuer: string`, `account-name: string` | `secret: string`, `url: string` |
 | `VerifyOTP` | rule | `code: string`, `secret: string` | — |
+| `HashToken` | do | `token: string` | `hash: string` (SHA-256 hex 64자 — 토큰은 이 해시로만 저장·조회) |
 
 모두 `func(ctx toulmin.Context, specs toulmin.Specs) error`(do) 또는 `func(ctx toulmin.Context, specs toulmin.Specs) (float64, any)`(rule)이다. 빠지거나 타입이 틀린 입력은 do에선 error, rule에선 -1 + 근거(error)다.
 
