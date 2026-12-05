@@ -1,5 +1,5 @@
 //ff:func feature=queue type=util control=sequence
-//ff:what Publish — do: payload 를 JSON 으로 직렬화해 토픽에 발행한다 (활성 Backend 에 위임)
+//ff:what Publish — do: payload 를 JSON 으로 직렬화해 토픽에 발행한다 (Go context 에 WithTx 트랜잭션이 있으면 PublishTx 경로)
 package queue
 
 import (
@@ -12,6 +12,12 @@ import (
 // the active Backend with the delivery options. The Go context passed to the
 // backend (and to memory handlers) is toulmin.GoContext(ctx).
 //
+// Transaction: when that Go context carries a non-nil transaction set by
+// WithTx, the message is enqueued with Backend.PublishTx inside it (outbox:
+// a rollback cancels the message; the memory backend returns
+// ErrTxUnsupported and dispatches nothing). Without one it is published
+// directly with Backend.Publish.
+//
 // Inputs:
 //   - topic (string, required)
 //   - payload (any, required) — json-marshalled
@@ -21,7 +27,7 @@ import (
 //
 // Errors: ErrNotInitialized before Init or SetBackend; missing or mistyped
 // input; JSON marshal failure; the backend's error (for memory, the first
-// failing handler's error). Publishing to a topic without subscribers is not
+// failing handler's error, or ErrTxUnsupported with a transaction). Publishing to a topic without subscribers is not
 // an error.
 func Publish(ctx toulmin.Context, specs toulmin.Specs) error {
 	mu.RLock()
@@ -57,5 +63,9 @@ func Publish(ctx toulmin.Context, specs toulmin.Specs) error {
 	if err != nil {
 		return err
 	}
-	return b.Publish(toulmin.GoContext(ctx), topic, data, applyPublishOpts(opts))
+	goCtx := toulmin.GoContext(ctx)
+	if tx := goCtx.Value(txKey{}); tx != nil {
+		return b.PublishTx(goCtx, tx, topic, data, applyPublishOpts(opts))
+	}
+	return b.Publish(goCtx, topic, data, applyPublishOpts(opts))
 }

@@ -33,11 +33,13 @@ payload를 JSON으로 직렬화해 활성 Backend에 발행한다.
 
 out 없음. Backend에 넘기는 Go context는 `toulmin.GoContext(ctx)`다.
 
+트랜잭션: 그 Go context에 `WithTx`로 실은 트랜잭션(nil 아님)이 있으면 `Backend.PublishTx`로 그 트랜잭션 안에서 발행한다(outbox — 롤백하면 메시지도 사라진다). 없으면 지금처럼 `Backend.Publish`로 바로 발행한다. TANGL 문서는 늘 `Publish` 하나만 부르고, 트랜잭션은 호스트(생성 코드)가 Go context로 넘긴다. 맥락 키를 쓰지 않으므로 TANGL 입력·Usage는 그대로다.
+
 에러(업무가 멈춘다):
 - `Init`/`SetBackend` 전 → `ErrNotInitialized`
 - 입력 누락·타입 오류
 - JSON 직렬화 실패
-- Backend 오류(memory는 처음 실패한 핸들러의 오류)
+- Backend 오류(memory는 처음 실패한 핸들러의 오류, 트랜잭션이 있으면 `ErrTxUnsupported` — 핸들러를 부르지 않는다)
 
 구독자 없는 토픽에 발행해도 에러가 아니다.
 
@@ -51,6 +53,7 @@ out 없음. Backend에 넘기는 Go context는 `toulmin.GoContext(ctx)`다.
 | `Start` | `func Start(ctx context.Context) error` | 처리 시작. Backend가 `Starter`면 그 `Start`에 위임, 아니면 ctx 취소(또는 `Close`)까지 대기 |
 | `Close` | `func Close() error` | 폴링 루프 중지, `Start` 반환까지 대기, 전역 상태 해제 |
 | `PublishTx` | `func PublishTx(ctx context.Context, tx any, topic string, payload any, opts ...PublishOption) error` | 호출자 트랜잭션 안에서 발행(outbox 패턴). tx는 driver 중립(`pgx.Tx`, `*sql.Tx` 등) |
+| `WithTx` | `func WithTx(ctx context.Context, tx any) context.Context` | ctx에 호출자 트랜잭션을 실은 사본. 이 ctx를 품은 toulmin Context로 `Publish` do를 부르면 `PublishTx` 경로를 탄다. nil tx는 트랜잭션 없음 |
 | `WithDelay` | `func WithDelay(seconds int) PublishOption` | `PublishTx` 지연 옵션 |
 | `WithPriority` | `func WithPriority(p string) PublishOption` | `PublishTx` 우선순위 옵션 |
 | `Backend` | interface `Publish`, `PublishTx` | 백엔드 포트 |
@@ -63,6 +66,7 @@ out 없음. Backend에 넘기는 Go context는 `toulmin.GoContext(ctx)`다.
 비즈니스 트랜잭션과 같은 tx로 큐 INSERT를 한다. tx가 rollback되면 이벤트도 사라지고, commit되어야 폴링 worker에 보인다. "DB 반영 성공 + 이벤트 발행 실패" 불일치를 없애는 outbox 패턴이다. TANGL 업무 단계는 트랜잭션 객체를 다루지 않으므로 Go API로 둔다.
 
 - memory 백엔드는 `ErrTxUnsupported` (동기 호출은 tx 의미를 보장할 수 없음).
+- TANGL에서 부르는 `Publish` do도 Go context에 `WithTx` 트랜잭션이 있으면 이 경로를 탄다(아래 예시).
 - 옵션(`WithDelay`, `WithPriority`)은 `Publish` do의 `delay`/`priority`와 같은 뜻.
 
 ### 에러
@@ -151,6 +155,23 @@ if err := queue.PublishTx(ctx, tx, "order.created", struct {
 
 if err := tx.Commit(ctx); err != nil { return err }
 ```
+
+### TANGL `Publish` do를 트랜잭션 안에서
+
+호스트가 트랜잭션을 연 뒤 `WithTx`로 Go context에 싣고, 그 context를 품은 toulmin Context(`toulmin.GoContext`가 꺼낼 수 있는 꼴)로 업무 단계를 실행한다.
+
+```go
+tx, _ := pool.Begin(reqCtx)
+defer tx.Rollback(reqCtx)
+
+ctx := hostContext{Context: queue.WithTx(reqCtx, tx), MapContext: toulmin.NewContext()}
+if err := endpoint(ctx, specs); err != nil { // 안의 queue.Publish → PublishTx(tx)
+    return err // rollback → 메시지도 취소
+}
+if err := tx.Commit(reqCtx); err != nil { return err }
+```
+
+`hostContext`는 `context.Context`와 `*toulmin.MapContext`를 품은 호스트 쪽 타입이다.
 
 ### 구독과 처리
 

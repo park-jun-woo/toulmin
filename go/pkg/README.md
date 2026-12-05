@@ -55,7 +55,7 @@ ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있
 | `mail` | — | `SendEmail`, `SendTemplateEmail` | — |
 | `pagination` | — | — | `Page[T]`, `Cursor[T]` |
 | `pgtypex` | — | — | `ToPg*`, `FromPg*`, `IsNilPg*`, `UUIDToString` |
-| `queue` | — | `Publish` | `Init`, `SetBackend`, `Subscribe`, `Start`, `Close`, `PublishTx` |
+| `queue` | — | `Publish` | `Init`, `SetBackend`, `Subscribe`, `Start`, `Close`, `PublishTx`, `WithTx` |
 | `response` | — | `JSON`, `JSONStatus`, `NoContent`, `Redirect`, `File`, `Cookie`, `ClearCookie`, `Header` | `Value`, `FileData`, `Kind`, `From` |
 | `redact` | — | — | `ReplaceAttr`, `DefaultKeys` |
 | `storage` | — | `UploadFile`, `DeleteFile`, `PresignURL` | — |
