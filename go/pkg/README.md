@@ -41,7 +41,7 @@ ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있
 | `pagination` | — | — | `Page[T]`, `Cursor[T]` |
 | `pgtypex` | — | — | `ToPg*`, `FromPg*`, `IsNilPg*`, `UUIDToString` |
 | `queue` | — | `Publish` | `Init`, `SetBackend`, `Subscribe`, `Start`, `Close`, `PublishTx` |
-| `response` | — | `JSON` | — |
+| `response` | — | `JSON`, `JSONStatus`, `NoContent`, `Redirect`, `File`, `Cookie`, `ClearCookie`, `Header` | `Value`, `FileData`, `Kind`, `From` |
 | `redact` | — | — | `ReplaceAttr`, `DefaultKeys` |
 | `storage` | — | `UploadFile`, `DeleteFile`, `PresignURL` | — |
 | `text` | — | `GenerateSlug`, `SanitizeHTML`, `TruncateText` | — |

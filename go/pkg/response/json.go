@@ -1,5 +1,5 @@
 //ff:func feature=response type=util control=iteration dimension=1
-//ff:what JSON — do: 인자 객체 전체를 응답 본문 map 으로 만들어 맥락["response"] 에 둔다
+//ff:what JSON — do: 인자 객체 전체를 JSON 응답 본문으로 맥락["response"] 에 둔다 (상태는 다리가 고름)
 package response
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
@@ -10,11 +10,10 @@ import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 //
 // The whole argument object is the response body: each input name is a body
 // field and its value (a ctx reference resolved now, or a literal) the field
-// value. A ctx reference that is absent becomes nil (JSON null). It stores the
-// body as a map[string]any under the reserved ctx key "response" and returns
-// nil — it does not stop the workflow. It carries no HTTP status: the host
-// (yongol) takes ctx["response"] after the workflow and answers with the
-// operation's OpenAPI success status. Outputs, if any, are ignored.
+// value. A ctx reference that is absent becomes nil (JSON null). It sets the
+// response to Kind KindJSON, Status 0 (the host answers with the operation's
+// OpenAPI success status) and that Body, keeping added headers and cookies,
+// and returns nil — it does not stop the workflow. Outputs are ignored.
 func JSON(ctx toulmin.Context, specs toulmin.Specs) error {
 	body := map[string]any{}
 	for _, sp := range specs {
@@ -24,6 +23,6 @@ func JSON(ctx toulmin.Context, specs toulmin.Specs) error {
 		}
 		body[in.Name], _ = specs.Get(ctx, in.Name)
 	}
-	ctx.Set("response", body)
+	setKind(ctx, Value{Kind: KindJSON, Body: body})
 	return nil
 }

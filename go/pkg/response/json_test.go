@@ -1,5 +1,5 @@
 //ff:func feature=response type=util control=sequence
-//ff:what TestJSON — 모든 입력을 본문 map 으로 맥락["response"] 에 두고, 출력은 무시, 없는 맥락은 nil
+//ff:what TestJSON — 모든 입력을 본문으로 KindJSON·상태 0 응답, 출력은 무시, 없는 맥락은 nil, 헤더·쿠키 유지
 package response
 
 import (
@@ -12,6 +12,9 @@ import (
 func TestJSON(t *testing.T) {
 	ctx := toulmin.NewContext()
 	ctx.Set("user", map[string]any{"id": int64(7), "email": "a@b.c"})
+	if err := Header(ctx, toulmin.Specs{toulmin.InSpec{Name: "name", Value: "X-A"}, toulmin.InSpec{Name: "value", Value: "1"}}); err != nil {
+		t.Fatal(err)
+	}
 	specs := toulmin.Specs{
 		toulmin.InSpec{Name: "user", Path: []string{"user"}},
 		toulmin.InSpec{Name: "id", Path: []string{"user", "id"}},
@@ -23,7 +26,7 @@ func TestJSON(t *testing.T) {
 	if err := JSON(ctx, specs); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := ctx.Get("response")
+	got, _ := From(ctx)
 	want := map[string]any{
 		"user":         map[string]any{"id": int64(7), "email": "a@b.c"},
 		"id":           int64(7),
@@ -31,7 +34,7 @@ func TestJSON(t *testing.T) {
 		"total":        int64(3),
 		"missing":      nil,
 	}
-	if !reflect.DeepEqual(got, want) {
+	if got.Kind != KindJSON || got.Status != 0 || !reflect.DeepEqual(got.Body, want) || got.Headers.Get("X-A") != "1" {
 		t.Fatalf("got %#v", got)
 	}
 	if _, ok := ctx.Get("x"); ok {
@@ -40,7 +43,7 @@ func TestJSON(t *testing.T) {
 	if err := JSON(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := ctx.Get("response"); !reflect.DeepEqual(got, map[string]any{}) {
+	if got, _ := From(ctx); !reflect.DeepEqual(got.Body, map[string]any{}) {
 		t.Fatalf("empty: got %#v", got)
 	}
 }
