@@ -32,8 +32,8 @@ func parseUsageParams(section string, node yamlNode) ([]Param, error) {
 		}
 		params = append(params, p)
 	}
-	if seen[wildcardName] && len(params) > 1 {
-		return nil, fmt.Errorf("usage: %s: %q (any input name) must be the only name", section, wildcardName)
+	if seen[WildcardName] && len(params) > 1 {
+		return nil, fmt.Errorf("usage: %s: %q (any input name) must be the only name", section, WildcardName)
 	}
 	return params, nil
 }

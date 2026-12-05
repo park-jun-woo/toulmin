@@ -14,5 +14,5 @@ import (
 func addCookie(ctx toulmin.Context, c *http.Cookie) {
 	cur, _ := From(ctx)
 	cur.Cookies = append(slices.Clone(cur.Cookies), c)
-	ctx.Set(ctxKey, cur)
+	ctx.Set(CtxKey, cur)
 }

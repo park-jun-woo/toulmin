@@ -31,6 +31,6 @@ func Header(ctx toulmin.Context, specs toulmin.Specs) error {
 	}
 	h.Add(name, value)
 	cur.Headers = h
-	ctx.Set(ctxKey, cur)
+	ctx.Set(CtxKey, cur)
 	return nil
 }

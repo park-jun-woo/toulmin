@@ -10,5 +10,5 @@ func setKind(ctx toulmin.Context, next Value) {
 	cur, _ := From(ctx)
 	next.Headers = cur.Headers
 	next.Cookies = cur.Cookies
-	ctx.Set(ctxKey, next)
+	ctx.Set(CtxKey, next)
 }

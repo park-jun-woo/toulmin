@@ -1,6 +1,8 @@
 //ff:type feature=response type=model
-//ff:what ctxKey — the reserved ctx key "response" that holds the Value
+//ff:what CtxKey — the reserved ctx key "response" that holds the Value
 package response
 
-// ctxKey is the reserved ctx key under which the do functions keep the Value.
-const ctxKey = "response"
+// CtxKey is the reserved ctx key under which the do functions keep the Value.
+// Hosts read it with From; TANGL documents should not write ctx["response"]
+// themselves.
+const CtxKey = "response"

@@ -12,9 +12,9 @@ import (
 // kebab check but is allowed only in the `in:` section.
 func validateParam(section string, p Param) error {
 	switch {
-	case p.Name == wildcardName && section != "in":
-		return fmt.Errorf("name %q (any input name) is allowed only in in:", wildcardName)
-	case p.Name != wildcardName && !kebabPattern.MatchString(p.Name):
+	case p.Name == WildcardName && section != "in":
+		return fmt.Errorf("name %q (any input name) is allowed only in in:", WildcardName)
+	case p.Name != WildcardName && !kebabPattern.MatchString(p.Name):
 		return fmt.Errorf("name must be lowercase kebab-case")
 	}
 	expr, err := parser.ParseExpr(p.Type)
