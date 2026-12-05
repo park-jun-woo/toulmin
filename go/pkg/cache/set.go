@@ -1,15 +1,32 @@
 //ff:func feature=cache type=util control=sequence
-//ff:what 캐시에 key-value를 저장한다
+//ff:what Set — do: stores key → value in the cache model for ttl seconds
 package cache
 
 import (
-	"context"
 	"time"
+
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 )
 
 // @func set
 // @description 캐시에 key-value를 저장한다
 
-func Set(ctx context.Context, req SetRequest) (SetResponse, error) {
-	return SetResponse{}, defaultModel.Set(ctx, req.Key, req.Value, time.Duration(req.TTL)*time.Second)
+// Set is a do: it stores value under key in the package model (see Init)
+// for ttl seconds. The model JSON-encodes the value. Inputs: key, value
+// (string), ttl (int64 seconds). A missing or mistyped input, or a model
+// failure, is returned as an error.
+func Set(ctx toulmin.Context, specs toulmin.Specs) error {
+	key, err := toulmin.Arg[string](ctx, specs, "key")
+	if err != nil {
+		return err
+	}
+	value, err := toulmin.Arg[string](ctx, specs, "value")
+	if err != nil {
+		return err
+	}
+	ttl, err := toulmin.Arg[int64](ctx, specs, "ttl")
+	if err != nil {
+		return err
+	}
+	return defaultModel.Set(toulmin.GoContext(ctx), key, value, time.Duration(ttl)*time.Second)
 }

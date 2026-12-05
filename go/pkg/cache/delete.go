@@ -1,12 +1,19 @@
 //ff:func feature=cache type=util control=sequence
-//ff:what 캐시에서 key를 삭제한다
+//ff:what Delete — do: removes key from the cache model
 package cache
 
-import "context"
+import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // @func delete
 // @description 캐시에서 key를 삭제한다
 
-func Delete(ctx context.Context, req DeleteRequest) (DeleteResponse, error) {
-	return DeleteResponse{}, defaultModel.Delete(ctx, req.Key)
+// Delete is a do: it removes key from the package model (see Init). A key
+// that is absent is not an error. A missing or mistyped input, or a model
+// failure, is returned as an error.
+func Delete(ctx toulmin.Context, specs toulmin.Specs) error {
+	key, err := toulmin.Arg[string](ctx, specs, "key")
+	if err != nil {
+		return err
+	}
+	return defaultModel.Delete(toulmin.GoContext(ctx), key)
 }
