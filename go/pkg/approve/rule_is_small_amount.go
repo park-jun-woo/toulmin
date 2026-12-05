@@ -1,19 +1,27 @@
 //ff:func feature=approve type=rule control=sequence
-//ff:what IsSmallAmount: spec(*ThresholdSpec)으로 지정된 금액 임계값 이하인지 판정
+//ff:what IsSmallAmount — rule: 요청 금액(amount)이 기준 임계값 이하면 +1, 아니면 -1
 package approve
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsSmallAmount checks if the requested amount is at or below spec threshold.
-func IsSmallAmount(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	amount, _ := ctx.Get("amount")
-	if len(specs) == 0 {
-		return false, nil
+// IsSmallAmount is a rule: +1 when amount is at or below the threshold, -1
+// otherwise. The threshold is the Max of a typed *ThresholdSpec when one is
+// attached (타입 Spec ThresholdSpec로도 받는다), else the max input. Both
+// numbers may be float64, int64 (TANGL literal) or int. A missing or
+// mistyped input is -1 with the input error as evidence.
+func IsSmallAmount(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	amount, err := numArg(ctx, specs, "amount")
+	if err != nil {
+		return -1, err
 	}
-	b := specs[0].(*ThresholdSpec)
-	a, ok := amount.(float64)
-	if !ok {
-		return false, nil
+	var limit float64
+	if ts, ok := specs.Find("ThresholdSpec").(*ThresholdSpec); ok {
+		limit = ts.Max
+	} else if limit, err = numArg(ctx, specs, "max"); err != nil {
+		return -1, err
 	}
-	return a <= b.Max, nil
+	if amount > limit {
+		return -1, nil
+	}
+	return 1, nil
 }

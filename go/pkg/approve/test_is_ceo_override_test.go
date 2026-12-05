@@ -12,16 +12,17 @@ func TestIsCEOOverride(t *testing.T) {
 	tests := []struct {
 		name string
 		role string
-		want bool
+		want float64
 	}{
-		{"ceo", "ceo", true},
-		{"not ceo", "manager", false},
+		{"ceo", "ceo", 1},
+		{"not ceo", "manager", -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("approverRole", tt.role)
-			got, _ := IsCEOOverride(ctx, nil)
+			in := toulmin.InSpec{Name: "approver-role", Path: []string{"approverRole"}}
+			got, _ := IsCEOOverride(ctx, toulmin.Specs{in})
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

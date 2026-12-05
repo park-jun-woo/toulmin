@@ -4,7 +4,7 @@
 
 Multi-step approval workflow built on toulmin defeats graph. Each step is a graph, exceptions are defeat edges, audit trail is built-in.
 
-Approver is `any` — the framework does not impose a concrete Approver type. Field access is done via `ApprovalContext` fields set in `ctx`.
+Approver is `any` — the framework does not impose a concrete Approver type. Field access is done via `ApprovalContext` fields that `Flow.Evaluate` sets in `ctx`; rules read them through `InSpec` paths.
 
 ## Install
 
@@ -14,12 +14,20 @@ import "github.com/park-jun-woo/toulmin/go/pkg/approve"
 
 ## Quick Start
 
+Rules read their inputs from `toulmin.InSpec`s (name → ctx path or literal). `Flow.Evaluate` puts the request and approval context into ctx under fixed keys (`amount`, `budget`, `approverRole`, `requestMetadata`, ...), so the graph points each rule input at its key:
+
 ```go
+in := func(name, key string) toulmin.InSpec {
+    return toulmin.InSpec{Name: name, Path: []string{key}}
+}
+
 g := toulmin.NewGraph("expense:manager")
-budget := g.Rule(approve.IsUnderBudget)
-role := g.Rule(approve.HasApprovalRole).With(&approve.ApproverSpec{Role: "manager"})
-frozen := g.Counter(approve.IsBudgetFrozen)
-urgent := g.Except(approve.IsUrgent)
+budget := g.Rule(approve.IsUnderBudget).With(in("amount", "amount")).With(in("budget", "budget"))
+role := g.Rule(approve.HasApprovalRole).
+    With(in("approver-role", "approverRole")).
+    With(&approve.ApproverSpec{Role: "manager"})
+frozen := g.Counter(approve.IsBudgetFrozen).With(in("budget", "budget"))
+urgent := g.Except(approve.IsUrgent).With(in("request-metadata", "requestMetadata"))
 frozen.Attacks(budget)
 urgent.Attacks(frozen)
 
@@ -27,27 +35,32 @@ f := approve.NewFlow("expense").AddStep("manager", g)
 
 result, _ := f.Evaluate(req, func(step string) *approve.ApprovalContext {
     return &approve.ApprovalContext{
-        Approver: myApprover,  // your domain Approver type
-        Budget:   deptBudget,
-        OrgTree:  orgTree,
+        Approver:     myApprover, // your domain Approver type
+        ApproverRole: "manager",
+        Budget:       deptBudget,
+        OrgTree:      orgTree,
     }
 })
 ```
 
 ## Rules
 
-| Rule | Spec | Description |
-|---|---|---|
-| `IsDirectManager` | nil | Approver is requester's direct manager (via ctx "orgTree", "approverID", "requesterID") |
-| `IsUnderBudget` | nil | Amount <= remaining budget |
-| `IsBudgetFrozen` | nil | Budget is frozen (Rebuttal) |
-| `HasApprovalRole` | *ApproverSpec | Approver role matches spec.Role (via ctx "approverRole") |
-| `IsAboveLevel` | *ApproverSpec | Approver level >= spec.Level (via ctx "approverLevel") |
-| `IsSmallAmount` | *ThresholdSpec | Amount <= spec.Max |
-| `IsUrgent` | nil | Request metadata has urgent=true |
-| `IsCEOOverride` | nil | Approver role is "ceo" (via ctx "approverRole") |
+Every rule returns +1 when it holds and -1 otherwise; a missing or mistyped input is -1 with the input error as evidence.
 
-`Funcs` (`toulmin.Registry`) lists every rule above by Go function name for TANGL documents; Usage is empty because the rules read fixed ctx keys and typed specs.
+| Rule | In | Criterion spec | Description |
+|---|---|---|---|
+| `IsDirectManager` | `org-tree: OrgTree`, `approver-id: string`, `requester-id: string` | - | Approver is requester's direct manager |
+| `IsUnderBudget` | `amount: float64`, `budget: *Budget` | - | Amount <= budget.Remaining |
+| `IsBudgetFrozen` | `budget: *Budget` | - | Budget is frozen (Rebuttal) |
+| `HasApprovalRole` | `approver-role: string`, `role: string` | `*ApproverSpec` (Role) | Approver role matches the wanted role |
+| `IsAboveLevel` | `approver-level: int64`, `level: int64` | `*ApproverSpec` (Level) | Approver level >= minimum level |
+| `IsSmallAmount` | `amount: float64`, `max: float64` | `*ThresholdSpec` (Max) | Amount <= threshold |
+| `IsUrgent` | `request-metadata: map[string]any` | - | Request metadata has urgent=true |
+| `IsCEOOverride` | `approver-role: string` | - | Approver role is "ceo" |
+
+The criterion (`role`, `level`, `max`) comes from the typed spec when one is attached with `.With(spec)` (or a TANGL criterion clause), else from the named input. Numeric inputs accept float64, int64 (TANGL literals) or int.
+
+`Funcs` (`toulmin.Registry`) lists every rule above by Go function name for TANGL documents, with the `in:` names above as Usage.
 
 ### Spec Types
 

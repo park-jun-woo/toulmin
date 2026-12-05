@@ -13,17 +13,18 @@ func TestIsSmallAmount(t *testing.T) {
 		name      string
 		amount    float64
 		threshold float64
-		want      bool
+		want      float64
 	}{
-		{"small", 5000, 10000, true},
-		{"equal", 10000, 10000, true},
-		{"large", 15000, 10000, false},
+		{"small", 5000, 10000, 1},
+		{"equal", 10000, 10000, 1},
+		{"large", 15000, 10000, -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("amount", tt.amount)
-			got, _ := IsSmallAmount(ctx, toulmin.Specs{&ThresholdSpec{Max: tt.threshold}})
+			in := toulmin.InSpec{Name: "amount", Path: []string{"amount"}}
+			got, _ := IsSmallAmount(ctx, toulmin.Specs{in, &ThresholdSpec{Max: tt.threshold}})
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

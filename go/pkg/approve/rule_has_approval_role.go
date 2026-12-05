@@ -1,19 +1,26 @@
 //ff:func feature=approve type=rule control=sequence
-//ff:what HasApprovalRole: spec(ApproverSpec)으로 지정된 결재 역할을 가졌는지 판정
+//ff:what HasApprovalRole — rule: 결재자 역할(approver-role)이 기준 역할과 같으면 +1, 아니면 -1
 package approve
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// HasApprovalRole checks if the approver has the role specified by spec.
-func HasApprovalRole(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	approverRole, _ := ctx.Get("approverRole")
-	if len(specs) == 0 {
-		return false, nil
+// HasApprovalRole is a rule: +1 when approver-role equals the wanted role,
+// -1 otherwise. The wanted role is the Role of a typed *ApproverSpec when one
+// is attached (타입 Spec ApproverSpec로도 받는다), else the role input. A
+// missing or mistyped input is -1 with the input error as evidence.
+func HasApprovalRole(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	have, err := toulmin.Arg[string](ctx, specs, "approver-role")
+	if err != nil {
+		return -1, err
 	}
-	ab := specs[0].(*ApproverSpec)
-	s, ok := approverRole.(string)
-	if !ok {
-		return false, nil
+	var want string
+	if as, ok := specs.Find("ApproverSpec").(*ApproverSpec); ok {
+		want = as.Role
+	} else if want, err = toulmin.Arg[string](ctx, specs, "role"); err != nil {
+		return -1, err
 	}
-	return s == ab.Role, nil
+	if have != want {
+		return -1, nil
+	}
+	return 1, nil
 }

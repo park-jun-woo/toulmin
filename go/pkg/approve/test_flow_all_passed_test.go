@@ -10,11 +10,15 @@ import (
 
 func TestFlow_AllPassed(t *testing.T) {
 	org := &mockOrgTree{managers: map[string]string{"emp-1": "mgr-1"}}
-	ab := &ApproverSpec{}
 
 	g := toulmin.NewGraph("expense:manager")
-	g.Rule(IsDirectManager).With(ab)
-	g.Rule(IsUnderBudget)
+	g.Rule(IsDirectManager).
+		With(toulmin.InSpec{Name: "org-tree", Path: []string{"orgTree"}}).
+		With(toulmin.InSpec{Name: "approver-id", Path: []string{"approverID"}}).
+		With(toulmin.InSpec{Name: "requester-id", Path: []string{"requesterID"}})
+	g.Rule(IsUnderBudget).
+		With(toulmin.InSpec{Name: "amount", Path: []string{"amount"}}).
+		With(toulmin.InSpec{Name: "budget", Path: []string{"budget"}})
 
 	f := NewFlow("expense").AddStep("manager", g)
 

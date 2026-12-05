@@ -1,25 +1,34 @@
 //ff:func feature=approve type=rule control=sequence
-//ff:what IsDirectManager: 결재자가 요청자의 직속 상위자인지 판정
+//ff:what IsDirectManager — rule: 결재자(approver-id)가 요청자(requester-id)의 직속 상위자면 +1, 아니면 -1
 package approve
 
-import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+import (
+	"fmt"
 
-// IsDirectManager checks if the approver is the requester's direct manager.
-func IsDirectManager(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	orgTree, _ := ctx.Get("orgTree")
-	approverID, _ := ctx.Get("approverID")
-	requesterID, _ := ctx.Get("requesterID")
-	ot, ok := orgTree.(OrgTree)
-	if !ok {
-		return false, nil
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+)
+
+// IsDirectManager is a rule: +1 when org-tree reports approver-id as the
+// direct manager of requester-id, -1 otherwise. A missing, mistyped or nil
+// input is -1 with an error as evidence.
+func IsDirectManager(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	tree, err := toulmin.Arg[OrgTree](ctx, specs, "org-tree")
+	if err != nil {
+		return -1, err
 	}
-	aid, ok := approverID.(string)
-	if !ok {
-		return false, nil
+	if tree == nil {
+		return -1, fmt.Errorf("approve: input %q is nil", "org-tree")
 	}
-	rid, ok := requesterID.(string)
-	if !ok {
-		return false, nil
+	approverID, err := toulmin.Arg[string](ctx, specs, "approver-id")
+	if err != nil {
+		return -1, err
 	}
-	return ot.IsDirectManager(aid, rid), nil
+	requesterID, err := toulmin.Arg[string](ctx, specs, "requester-id")
+	if err != nil {
+		return -1, err
+	}
+	if !tree.IsDirectManager(approverID, requesterID) {
+		return -1, nil
+	}
+	return 1, nil
 }

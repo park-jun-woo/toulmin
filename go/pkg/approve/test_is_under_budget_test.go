@@ -9,22 +9,26 @@ import (
 )
 
 func TestIsUnderBudget(t *testing.T) {
+	specs := toulmin.Specs{
+		toulmin.InSpec{Name: "amount", Path: []string{"amount"}},
+		toulmin.InSpec{Name: "budget", Path: []string{"budget"}},
+	}
 	tests := []struct {
 		name      string
 		amount    float64
 		remaining float64
-		want      bool
+		want      float64
 	}{
-		{"under", 5000, 10000, true},
-		{"equal", 10000, 10000, true},
-		{"over", 15000, 10000, false},
+		{"under", 5000, 10000, 1},
+		{"equal", 10000, 10000, 1},
+		{"over", 15000, 10000, -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("amount", tt.amount)
 			ctx.Set("budget", &Budget{Remaining: tt.remaining})
-			got, _ := IsUnderBudget(ctx, nil)
+			got, _ := IsUnderBudget(ctx, specs)
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

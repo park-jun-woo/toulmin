@@ -9,12 +9,15 @@ import (
 )
 
 func TestFlow_CEOOverride(t *testing.T) {
-	ab := &ApproverSpec{}
 
 	g := toulmin.NewGraph("expense:finance")
-	budget := g.Rule(IsUnderBudget)
-	frozen := g.Counter(IsBudgetFrozen)
-	ceo := g.Except(IsCEOOverride).With(ab)
+	budget := g.Rule(IsUnderBudget).
+		With(toulmin.InSpec{Name: "amount", Path: []string{"amount"}}).
+		With(toulmin.InSpec{Name: "budget", Path: []string{"budget"}})
+	frozen := g.Counter(IsBudgetFrozen).
+		With(toulmin.InSpec{Name: "budget", Path: []string{"budget"}})
+	ceo := g.Except(IsCEOOverride).
+		With(toulmin.InSpec{Name: "approver-role", Path: []string{"approverRole"}})
 	frozen.Attacks(budget)
 	ceo.Attacks(frozen)
 

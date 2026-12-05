@@ -10,10 +10,12 @@ import (
 
 func TestFlow_StepRejected(t *testing.T) {
 	org := &mockOrgTree{managers: map[string]string{"emp-1": "mgr-1"}}
-	ab := &ApproverSpec{}
 
 	g := toulmin.NewGraph("expense:manager")
-	g.Rule(IsDirectManager).With(ab)
+	g.Rule(IsDirectManager).
+		With(toulmin.InSpec{Name: "org-tree", Path: []string{"orgTree"}}).
+		With(toulmin.InSpec{Name: "approver-id", Path: []string{"approverID"}}).
+		With(toulmin.InSpec{Name: "requester-id", Path: []string{"requesterID"}})
 
 	f := NewFlow("expense").AddStep("manager", g)
 

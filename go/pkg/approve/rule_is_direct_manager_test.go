@@ -1,5 +1,5 @@
-//ff:func feature=approve type=rule control=sequence
-//ff:what TestIsDirectManagerEdgeCases — IsDirectManager covers the missing-orgTree, missing-approverID, and missing-requesterID branches
+//ff:func feature=approve type=rule control=iteration dimension=1
+//ff:what TestIsDirectManagerInputs — IsDirectManager의 직속·비직속과 org-tree·approver-id·requester-id 입력 오류
 package approve
 
 import (
@@ -8,57 +8,34 @@ import (
 	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 )
 
-// TestIsDirectManagerEdgeCases covers the three type-assertion branches of
-// IsDirectManager not exercised by TestIsDirectManager's is-manager/not-manager
-// cases: a missing or wrong-type "orgTree", a missing or non-string
-// "approverID", and a missing or non-string "requesterID" each short-circuit
-// to false before OrgTree.IsDirectManager is called.
-func TestIsDirectManagerEdgeCases(t *testing.T) {
-	t.Run("wrong-type orgTree returns false", func(t *testing.T) {
-		ctx := toulmin.NewContext()
-		ctx.Set("orgTree", "not-an-org-tree")
-		ctx.Set("approverID", "mgr-1")
-		ctx.Set("requesterID", "emp-1")
-		got, val := IsDirectManager(ctx, nil)
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-		if val != nil {
-			t.Errorf("val = %v, want nil", val)
-		}
-	})
-
-	t.Run("missing orgTree returns false", func(t *testing.T) {
-		ctx := toulmin.NewContext()
-		ctx.Set("approverID", "mgr-1")
-		ctx.Set("requesterID", "emp-1")
-		got, _ := IsDirectManager(ctx, nil)
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-	})
-
-	t.Run("non-string approverID returns false", func(t *testing.T) {
-		org := &mockOrgTree{managers: map[string]string{"emp-1": "mgr-1"}}
-		ctx := toulmin.NewContext()
-		ctx.Set("orgTree", org)
-		ctx.Set("approverID", 42)
-		ctx.Set("requesterID", "emp-1")
-		got, _ := IsDirectManager(ctx, nil)
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-	})
-
-	t.Run("non-string requesterID returns false", func(t *testing.T) {
-		org := &mockOrgTree{managers: map[string]string{"emp-1": "mgr-1"}}
-		ctx := toulmin.NewContext()
-		ctx.Set("orgTree", org)
-		ctx.Set("approverID", "mgr-1")
-		ctx.Set("requesterID", 42)
-		got, _ := IsDirectManager(ctx, nil)
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-	})
+// TestIsDirectManagerInputs covers every branch of IsDirectManager: direct
+// and not-direct managers, a missing, mistyped or nil org-tree, and a
+// missing approver-id or requester-id.
+func TestIsDirectManagerInputs(t *testing.T) {
+	org := &mockOrgTree{managers: map[string]string{"emp-1": "mgr-1"}}
+	tree := toulmin.InSpec{Name: "org-tree", Value: org}
+	approver := toulmin.InSpec{Name: "approver-id", Value: "mgr-1"}
+	requester := toulmin.InSpec{Name: "requester-id", Value: "emp-1"}
+	cases := []struct {
+		name    string
+		specs   toulmin.Specs
+		want    float64
+		wantErr bool
+	}{
+		{"direct manager", toulmin.Specs{tree, approver, requester}, 1, false},
+		{"not direct manager", toulmin.Specs{tree, toulmin.InSpec{Name: "approver-id", Value: "mgr-2"}, requester}, -1, false},
+		{"missing org-tree", toulmin.Specs{approver, requester}, -1, true},
+		{"wrong-type org-tree", toulmin.Specs{toulmin.InSpec{Name: "org-tree", Value: "not-a-tree"}, approver, requester}, -1, true},
+		{"nil org-tree", toulmin.Specs{toulmin.InSpec{Name: "org-tree", Value: nil}, approver, requester}, -1, true},
+		{"missing approver-id", toulmin.Specs{tree, requester}, -1, true},
+		{"missing requester-id", toulmin.Specs{tree, approver}, -1, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, ev := IsDirectManager(toulmin.NewContext(), c.specs)
+			if _, isErr := ev.(error); got != c.want || isErr != c.wantErr {
+				t.Errorf("got %v, %v; want %v (wantErr %v)", got, ev, c.want, c.wantErr)
+			}
+		})
+	}
 }

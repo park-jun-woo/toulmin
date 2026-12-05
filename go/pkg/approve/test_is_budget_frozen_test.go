@@ -12,16 +12,17 @@ func TestIsBudgetFrozen(t *testing.T) {
 	tests := []struct {
 		name   string
 		frozen bool
-		want   bool
+		want   float64
 	}{
-		{"frozen", true, true},
-		{"not frozen", false, false},
+		{"frozen", true, 1},
+		{"not frozen", false, -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("budget", &Budget{Frozen: tt.frozen})
-			got, _ := IsBudgetFrozen(ctx, nil)
+			in := toulmin.InSpec{Name: "budget", Path: []string{"budget"}}
+			got, _ := IsBudgetFrozen(ctx, toulmin.Specs{in})
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

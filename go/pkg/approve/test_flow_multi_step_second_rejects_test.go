@@ -10,13 +10,17 @@ import (
 
 func TestFlow_MultiStep_SecondRejects(t *testing.T) {
 	org := &mockOrgTree{managers: map[string]string{"emp-1": "mgr-1"}}
-	ab := &ApproverSpec{}
 
 	g1 := toulmin.NewGraph("expense:manager")
-	g1.Rule(IsDirectManager).With(ab)
+	g1.Rule(IsDirectManager).
+		With(toulmin.InSpec{Name: "org-tree", Path: []string{"orgTree"}}).
+		With(toulmin.InSpec{Name: "approver-id", Path: []string{"approverID"}}).
+		With(toulmin.InSpec{Name: "requester-id", Path: []string{"requesterID"}})
 
 	g2 := toulmin.NewGraph("expense:finance")
-	g2.Rule(HasApprovalRole).With(&ApproverSpec{Role: "finance"})
+	g2.Rule(HasApprovalRole).
+		With(toulmin.InSpec{Name: "approver-role", Path: []string{"approverRole"}}).
+		With(&ApproverSpec{Role: "finance"})
 
 	f := NewFlow("expense").AddStep("manager", g1).AddStep("finance", g2)
 

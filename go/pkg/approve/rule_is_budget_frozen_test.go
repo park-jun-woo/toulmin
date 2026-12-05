@@ -1,5 +1,5 @@
-//ff:func feature=approve type=rule control=sequence
-//ff:what TestIsBudgetFrozenEdgeCases — IsBudgetFrozen covers the non-*Budget context value branch
+//ff:func feature=approve type=rule control=iteration dimension=1
+//ff:what TestIsBudgetFrozenInputs — IsBudgetFrozen의 동결·비동결·없음·nil·타입 오류
 package approve
 
 import (
@@ -8,31 +8,31 @@ import (
 	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 )
 
-// TestIsBudgetFrozenEdgeCases covers the branch of IsBudgetFrozen not
-// exercised by TestIsBudgetFrozen's frozen/not-frozen cases: a missing or
-// non-*Budget "budget" context value fails the type assertion and returns
-// false.
-func TestIsBudgetFrozenEdgeCases(t *testing.T) {
-	t.Run("wrong type returns false", func(t *testing.T) {
-		ctx := toulmin.NewContext()
-		ctx.Set("budget", "not-a-budget")
-		got, val := IsBudgetFrozen(ctx, nil)
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-		if val != nil {
-			t.Errorf("val = %v, want nil", val)
-		}
-	})
-
-	t.Run("missing budget returns false", func(t *testing.T) {
-		ctx := toulmin.NewContext()
-		got, val := IsBudgetFrozen(ctx, nil)
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-		if val != nil {
-			t.Errorf("val = %v, want nil", val)
-		}
-	})
+// TestIsBudgetFrozenInputs covers every branch of IsBudgetFrozen: frozen and
+// not frozen budgets (literal and ctx path), and a missing, mistyped or nil
+// budget.
+func TestIsBudgetFrozenInputs(t *testing.T) {
+	cases := []struct {
+		name    string
+		specs   toulmin.Specs
+		want    float64
+		wantErr bool
+	}{
+		{"frozen", toulmin.Specs{toulmin.InSpec{Name: "budget", Value: &Budget{Frozen: true}}}, 1, false},
+		{"not frozen", toulmin.Specs{toulmin.InSpec{Name: "budget", Value: &Budget{}}}, -1, false},
+		{"frozen from ctx path", toulmin.Specs{toulmin.InSpec{Name: "budget", Path: []string{"budget"}}}, 1, false},
+		{"missing", nil, -1, true},
+		{"wrong type", toulmin.Specs{toulmin.InSpec{Name: "budget", Value: "not-a-budget"}}, -1, true},
+		{"nil budget", toulmin.Specs{toulmin.InSpec{Name: "budget", Value: (*Budget)(nil)}}, -1, true},
+	}
+	ctx := toulmin.NewContext()
+	ctx.Set("budget", &Budget{Frozen: true})
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, ev := IsBudgetFrozen(ctx, c.specs)
+			if _, isErr := ev.(error); got != c.want || isErr != c.wantErr {
+				t.Errorf("got %v, %v; want %v (wantErr %v)", got, ev, c.want, c.wantErr)
+			}
+		})
+	}
 }

@@ -10,9 +10,13 @@ import (
 
 func TestFlow_FrozenWithUrgentDefeat(t *testing.T) {
 	g := toulmin.NewGraph("expense:manager")
-	budget := g.Rule(IsUnderBudget)
-	frozen := g.Counter(IsBudgetFrozen)
-	urgent := g.Except(IsUrgent)
+	budget := g.Rule(IsUnderBudget).
+		With(toulmin.InSpec{Name: "amount", Path: []string{"amount"}}).
+		With(toulmin.InSpec{Name: "budget", Path: []string{"budget"}})
+	frozen := g.Counter(IsBudgetFrozen).
+		With(toulmin.InSpec{Name: "budget", Path: []string{"budget"}})
+	urgent := g.Except(IsUrgent).
+		With(toulmin.InSpec{Name: "request-metadata", Path: []string{"requestMetadata"}})
 	frozen.Attacks(budget)
 	urgent.Attacks(frozen)
 

@@ -1,5 +1,5 @@
-//ff:func feature=approve type=rule control=sequence
-//ff:what TestHasApprovalRoleEdgeCases — HasApprovalRole covers the empty-specs and non-string approverRole branches
+//ff:func feature=approve type=rule control=iteration dimension=1
+//ff:what TestHasApprovalRoleInputs — HasApprovalRole의 입력 오류·ApproverSpec 경로·role 입력 경로
 package approve
 
 import (
@@ -8,45 +8,37 @@ import (
 	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 )
 
-// TestHasApprovalRoleEdgeCases covers the two branches of HasApprovalRole
-// not exercised by TestHasApprovalRole's match/mismatch cases: an empty
-// specs slice short-circuits to false, and a non-string (or missing)
-// "approverRole" context value fails the type assertion and returns false.
-func TestHasApprovalRoleEdgeCases(t *testing.T) {
-	t.Run("empty specs returns false", func(t *testing.T) {
-		ctx := toulmin.NewContext()
-		ctx.Set("approverRole", "finance")
-		got, val := HasApprovalRole(ctx, toulmin.Specs{})
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-		if val != nil {
-			t.Errorf("val = %v, want nil", val)
-		}
-	})
-
-	t.Run("non-string approverRole returns false", func(t *testing.T) {
-		ab := &ApproverSpec{Role: "finance"}
-		ctx := toulmin.NewContext()
-		ctx.Set("approverRole", 42)
-		got, val := HasApprovalRole(ctx, toulmin.Specs{ab})
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-		if val != nil {
-			t.Errorf("val = %v, want nil", val)
-		}
-	})
-
-	t.Run("missing approverRole returns false", func(t *testing.T) {
-		ab := &ApproverSpec{Role: "finance"}
-		ctx := toulmin.NewContext()
-		got, val := HasApprovalRole(ctx, toulmin.Specs{ab})
-		if got {
-			t.Errorf("got %v, want false", got)
-		}
-		if val != nil {
-			t.Errorf("val = %v, want nil", val)
-		}
-	})
+// TestHasApprovalRoleInputs covers every branch of HasApprovalRole: a
+// missing approver-role, the criterion from a typed *ApproverSpec (match and
+// mismatch), the criterion from the role input (match, mismatch, missing),
+// and approver-role read from a ctx path.
+func TestHasApprovalRoleInputs(t *testing.T) {
+	have := toulmin.InSpec{Name: "approver-role", Value: "finance"}
+	cases := []struct {
+		name    string
+		specs   toulmin.Specs
+		want    float64
+		wantErr bool
+	}{
+		{"missing approver-role", toulmin.Specs{&ApproverSpec{Role: "finance"}}, -1, true},
+		{"spec match", toulmin.Specs{have, &ApproverSpec{Role: "finance"}}, 1, false},
+		{"spec mismatch", toulmin.Specs{have, &ApproverSpec{Role: "manager"}}, -1, false},
+		{"role input match", toulmin.Specs{have, toulmin.InSpec{Name: "role", Value: "finance"}}, 1, false},
+		{"role input mismatch", toulmin.Specs{have, toulmin.InSpec{Name: "role", Value: "ceo"}}, -1, false},
+		{"role input missing", toulmin.Specs{have}, -1, true},
+		{"approver-role from ctx path", toulmin.Specs{
+			toulmin.InSpec{Name: "approver-role", Path: []string{"approverRole"}},
+			&ApproverSpec{Role: "manager"},
+		}, 1, false},
+	}
+	ctx := toulmin.NewContext()
+	ctx.Set("approverRole", "manager")
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, ev := HasApprovalRole(ctx, c.specs)
+			if _, isErr := ev.(error); got != c.want || isErr != c.wantErr {
+				t.Errorf("got %v, %v; want %v (wantErr %v)", got, ev, c.want, c.wantErr)
+			}
+		})
+	}
 }

@@ -1,15 +1,25 @@
 //ff:func feature=approve type=rule control=sequence
-//ff:what IsBudgetFrozen: 예산이 동결되었는지 판정
+//ff:what IsBudgetFrozen — rule: 예산(budget)이 동결되었으면 +1, 아니면 -1
 package approve
 
-import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+import (
+	"fmt"
 
-// IsBudgetFrozen checks if the budget is frozen.
-func IsBudgetFrozen(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	budget, _ := ctx.Get("budget")
-	b, ok := budget.(*Budget)
-	if !ok {
-		return false, nil
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+)
+
+// IsBudgetFrozen is a rule: +1 when budget is frozen, -1 otherwise. A
+// missing, mistyped or nil budget is -1 with an error as evidence.
+func IsBudgetFrozen(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	b, err := toulmin.Arg[*Budget](ctx, specs, "budget")
+	if err != nil {
+		return -1, err
 	}
-	return b.Frozen, nil
+	if b == nil {
+		return -1, fmt.Errorf("approve: input %q is nil", "budget")
+	}
+	if !b.Frozen {
+		return -1, nil
+	}
+	return 1, nil
 }
