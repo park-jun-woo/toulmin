@@ -16,6 +16,7 @@ func (g *Graph) Except(fn any) *Rule {
 		Qualifier: 1.0,
 		Strength:  Defeater,
 		Fn:        wrapped,
+		memoKey:   memoKeyOf(fn),
 	})
 	g.roles[id] = "except"
 	g.touch()

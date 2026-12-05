@@ -16,6 +16,7 @@ func (g *Graph) Counter(fn any) *Rule {
 		Qualifier: 1.0,
 		Strength:  Defeasible,
 		Fn:        wrapped,
+		memoKey:   memoKeyOf(fn),
 	})
 	g.roles[id] = "counter"
 	g.touch()

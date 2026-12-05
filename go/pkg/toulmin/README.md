@@ -123,8 +123,12 @@ two paths is legal), and a runtime depth guard (`runMaxDepth = 64`) backstops ru
 | `Fact` | fact.go | Optional structured evidence convention `{Where, Expected, Actual any}` |
 | `TestCase` | test_case.go | Table-driven test case (Name, Context, Option, Expect) |
 | `Context` | context.go | Interface: `Get(key string) (any, bool)`, `Set(key string, value any)` |
-| `MapContext` | map_context.go | Default Context implementation |
+| `MapContext` | map_context.go | Default Context implementation; carries the rule result memo (below) |
 | `Expectation` | expectation.go | Verdict assertion function `func([]EvalResult) error` |
+
+## Rule result memo
+
+When the evaluation Context is a `*MapContext` (from `NewContext`, or a host type embedding it), the engine runs the same rule function with value-equal specs at most once while the Context is unchanged — across warrants, Trace re-evaluations, repeated evaluations and different graphs. Every `Set` forgets the memo, so the next evaluation recomputes from the new state. The memo lives and dies with the Context (no package-level cache). Concurrent evaluations sharing a Context wait for the one call in flight instead of repeating it. Only named functions and method expressions are memoized (closures, method values and generic instantiations share code across different captured state and always run). Memoized results are returned exactly as recorded — verdict, evidence and the measured duration — so results and traces are the same with or without the memo. A Context that does not embed `*MapContext` gets no memo. A host type that embeds it must write through `MapContext.Set`.
 
 ## h-Categoriser
 

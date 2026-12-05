@@ -11,6 +11,7 @@ package toulmin
 func newEvalContext(rules []RuleMeta, defeatEdges []defeatEdge, supersedes []defeatEdge, roleMap map[string]string) (*evalContext, error) {
 	ec := &evalContext{
 		fnMap:         make(map[string]func(Context, Specs) (float64, any)),
+		memoKeys:      make(map[string]uintptr),
 		qualMap:       make(map[string]float64),
 		strMap:        make(map[string]Strength),
 		specsMap:      make(map[string]Specs),
@@ -29,6 +30,7 @@ func newEvalContext(rules []RuleMeta, defeatEdges []defeatEdge, supersedes []def
 	}
 	for _, r := range rules {
 		ec.fnMap[r.Name] = r.Fn
+		ec.memoKeys[r.Name] = r.memoKey
 		ec.qualMap[r.Name] = r.Qualifier
 		ec.strMap[r.Name] = r.Strength
 		ec.specsMap[r.Name] = r.Specs

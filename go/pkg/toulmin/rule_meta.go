@@ -18,4 +18,6 @@ type RuleMeta struct {
 	RunOn NodeHandler // run handler, fires on Active (nil allowed)
 
 	RunGraph *Graph // sub-graph to Run when this node is Active (nil allowed)
+
+	memoKey uintptr // memo identity of the registered function (memoKeyOf); 0 = never memoized
 }

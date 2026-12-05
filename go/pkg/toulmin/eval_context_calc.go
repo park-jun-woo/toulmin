@@ -5,7 +5,8 @@ package toulmin
 import "fmt"
 
 // calc computes the verdict for a node using lazy h-Categoriser.
-// Executes func on first visit, caches result. Returns [-1.0, +1.0].
+// Executes func on first visit (through the Context's rule memo, see
+// callRule), caches result. Returns [-1.0, +1.0].
 // A node whose rule verdict is -1 (not applicable) returns -1 without
 // evaluating its attackers (lazy evaluation).
 // Sets ec.err and returns -1.0 if a rule function panics or returns an
@@ -24,7 +25,7 @@ func (ec *evalContext) calc(id string, ctx Context) float64 {
 	}
 	if !ec.ran[id] {
 		ec.ran[id] = true
-		v, evidence, err := safeCall(fn, ctx, ec.specsMap[id])
+		v, evidence, _, err := ec.callRule(id, ctx)
 		if err != nil {
 			ec.err = fmt.Errorf("rule %q: %w", id, err)
 			return -1.0
