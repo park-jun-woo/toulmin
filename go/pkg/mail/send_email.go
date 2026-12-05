@@ -1,26 +1,57 @@
 //ff:func feature=mail type=util control=sequence
-//ff:what SMTP를 통해 이메일을 발송한다
+//ff:what SendEmail — do: sends a plain-text email over SMTP with the given server settings
 package mail
 
 import (
-	"context"
 	"fmt"
 	"net/smtp"
+
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 )
 
 // @func sendEmail
 // @description SMTP를 통해 이메일을 발송한다
 
-// SendEmail accepts ctx as the first argument for request-cancellation
-// propagation. net/smtp itself does not support ctx yet; the parameter is
-// held for future migration to ctx-aware SMTP dialers and signature parity
-// with the rest of the ssac/pkg runtime.
-func SendEmail(ctx context.Context, req SendEmailRequest) (SendEmailResponse, error) {
-	_ = ctx
-	auth := smtp.PlainAuth("", req.Username, req.Password, req.Host)
-	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\n\r\n%s",
-		req.From, req.To, req.Subject, req.Body)
-	addr := fmt.Sprintf("%s:%d", req.Host, req.Port)
-	err := smtp.SendMail(addr, auth, req.From, []string{req.To}, []byte(msg))
-	return SendEmailResponse{}, err
+// SendEmail is a do: it sends a plain-text email through the SMTP server
+// host:port with PLAIN auth. Inputs: host, port (int64), username and
+// password (optional, "" when absent), from, to, subject, body. It has no
+// outputs; a missing or mistyped input or an SMTP failure is returned as an
+// error. net/smtp takes no context.Context, so none is used.
+func SendEmail(ctx toulmin.Context, specs toulmin.Specs) error {
+	host, err := toulmin.Arg[string](ctx, specs, "host")
+	if err != nil {
+		return err
+	}
+	port, err := toulmin.Arg[int64](ctx, specs, "port")
+	if err != nil {
+		return err
+	}
+	username, err := toulmin.OptArg[string](ctx, specs, "username")
+	if err != nil {
+		return err
+	}
+	password, err := toulmin.OptArg[string](ctx, specs, "password")
+	if err != nil {
+		return err
+	}
+	from, err := toulmin.Arg[string](ctx, specs, "from")
+	if err != nil {
+		return err
+	}
+	to, err := toulmin.Arg[string](ctx, specs, "to")
+	if err != nil {
+		return err
+	}
+	subject, err := toulmin.Arg[string](ctx, specs, "subject")
+	if err != nil {
+		return err
+	}
+	body, err := toulmin.Arg[string](ctx, specs, "body")
+	if err != nil {
+		return err
+	}
+	auth := smtp.PlainAuth("", username, password, host)
+	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\n\r\n%s", from, to, subject, body)
+	addr := fmt.Sprintf("%s:%d", host, port)
+	return smtp.SendMail(addr, auth, from, []string{to}, []byte(msg))
 }
