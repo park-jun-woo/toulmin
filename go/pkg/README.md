@@ -23,14 +23,23 @@
 
 ## Runtime (ported from ssac `pkg/`)
 
-레거시 ssac 런타임에서 복사한 패키지. rule/do 함수 꼴 포팅은 아직 하지 않았다 — 현재 API는 ssac 원래 꼴 그대로다.
+ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있는 함수는 패키지마다 `var Funcs toulmin.Registry`에 있는 것뿐이다(R2). 인자·출력은 `toulmin.InSpec`/`OutSpec`으로 넘기고 함수는 `toulmin.Arg`·`OptArg`·`Specs.Get`으로 읽고 `Specs.Set`으로 쓴다. Usage(YAML `in:`/`out:`, kebab-case 이름 → Go 타입)는 각 `funcs.go`에 있다.
 
-| Package | Domain | Key API | Spec Types |
+| Package | rule | do | Go API |
 |---|---|---|---|
-| `cache` | TTL key-value 캐시 (memory 구현) | `Set`, `Get`, `Delete`, `NewMemoryCache` | — |
-| `session` | TTL 세션 저장소 (memory 구현) | `Set`, `Get`, `Delete`, `NewMemorySession` | — |
-| `mail` | SMTP 메일 발송 | `SendEmail`, `SendTemplateEmail` | — |
-| `config` | 환경변수 설정 읽기 | `Get`, `MustGet` | — |
-| `errors` | 서비스 계층 에러 (HTTP status/code) | `ServiceError`, `New`, `Wrap`, `WithDetails` | — |
-| `pagination` | offset/cursor 페이지 응답 래퍼 | `Page[T]`, `Cursor[T]` | — |
-| `redact` | slog 민감 키 마스킹 | `ReplaceAttr`, `DefaultKeys` | — |
+| `auth` | `VerifyPassword` | `HashPassword`, `GenerateResetToken`, `IssueToken`, `RefreshToken`, `CreateRefresh`, `VerifyToken`, `Logout`, `RefreshRotate` | `Configure`, `Init`, `RefreshStore`, `NewMemoryRefreshStore`, 쿠키 도우미 |
+| `authz` | `Check` | — | `Init`, `Ownerships`, `OwnershipMapping` |
+| `cache` | — | `Set`, `Get`, `Delete` | `Init`, `CacheModel`, `NewMemoryCache` |
+| `session` | — | `Set`, `Get`, `Delete` | `Init`, `SessionModel`, `NewMemorySession` |
+| `config` | — | — | `Get`, `MustGet` |
+| `crypto` | `VerifyOTP` | `Encrypt`, `Decrypt`, `GenerateOTP` | — |
+| `errors` | — | `Response` | `ServiceError`, `New`, `Wrap`, `WithDetails` |
+| `file` | — | `Upload`, `Download`, `Delete` | `Init`, `FileModel`, `NewLocalFile`, `NewS3File` |
+| `image` | — | `Thumbnail`, `OgImage` | — |
+| `mail` | — | `SendEmail`, `SendTemplateEmail` | — |
+| `pagination` | — | — | `Page[T]`, `Cursor[T]` |
+| `pgtypex` | — | — | `ToPg*`, `FromPg*`, `IsNilPg*`, `UUIDToString` |
+| `queue` | — | `Publish` | `Init`, `SetBackend`, `Subscribe`, `Start`, `Close`, `PublishTx` |
+| `redact` | — | — | `ReplaceAttr`, `DefaultKeys` |
+| `storage` | — | `UploadFile`, `DeleteFile`, `PresignURL` | — |
+| `text` | — | `GenerateSlug`, `SanitizeHTML`, `TruncateText` | — |
