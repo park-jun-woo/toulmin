@@ -1,0 +1,16 @@
+//ff:func feature=file type=util control=sequence
+//ff:what Delete — do: removes key from the default FileModel
+package file
+
+import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+
+// Delete is the file-delete do (@func delete): it removes key from the
+// FileModel set by Init. A missing input or a storage failure is returned
+// as an error.
+func Delete(ctx toulmin.Context, specs toulmin.Specs) error {
+	key, err := toulmin.Arg[string](ctx, specs, "key")
+	if err != nil {
+		return err
+	}
+	return defaultModel.Delete(toulmin.GoContext(ctx), key)
+}

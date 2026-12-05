@@ -1,0 +1,34 @@
+//ff:func feature=file type=util control=sequence
+//ff:what TestDelete — removes the stored file; input and storage errors pass through
+package file
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+)
+
+func TestDelete(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "a.txt")
+	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	Init(NewLocalFile(root))
+	ctx := toulmin.NewContext()
+	key := toulmin.Specs{toulmin.InSpec{Name: "key", Value: "a.txt"}}
+	if err := Delete(ctx, key); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("file still there: %v", err)
+	}
+	if err := Delete(ctx, toulmin.Specs{}); err == nil {
+		t.Fatal("missing key: want error")
+	}
+	if err := Delete(ctx, key); err == nil {
+		t.Fatal("missing file: want error")
+	}
+}
