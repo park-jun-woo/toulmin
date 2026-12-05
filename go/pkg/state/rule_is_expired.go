@@ -1,17 +1,28 @@
 //ff:func feature=state type=rule control=sequence
-//ff:what IsExpired: spec(ExpirySpec)의 만료 시간으로 만료 판정
+//ff:what IsExpired: 기준 expires-at(ExpirySpec 또는 in expires-at)이 지났으면 +1
 package state
 
 import (
-	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 	"time"
+
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 )
 
-// IsExpired checks if the resource is expired using spec (*ExpirySpec).
-func IsExpired(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	if len(specs) == 0 {
-		return false, nil
+// IsExpired is a rule: +1 when the current time is after expires-at, -1
+// otherwise. expires-at is also accepted as the typed Spec ExpirySpec (TANGL
+// criterion clause or Go .With), looked up by type among specs; it wins over
+// input expires-at. Without an ExpirySpec, expires-at is required: a missing
+// or mistyped input gives -1 with the input error as evidence.
+func IsExpired(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	var expiresAt time.Time
+	var err error
+	if es, ok := specs.Find("ExpirySpec").(*ExpirySpec); ok {
+		expiresAt = es.ExpiresAt
+	} else if expiresAt, err = toulmin.Arg[time.Time](ctx, specs, "expires-at"); err != nil {
+		return -1, err
 	}
-	b := specs[0].(*ExpirySpec)
-	return time.Now().After(b.ExpiresAt), nil
+	if !time.Now().After(expiresAt) {
+		return -1, nil
+	}
+	return 1, nil
 }

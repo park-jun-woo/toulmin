@@ -5,9 +5,21 @@ package state
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // Funcs lists the functions TANGL documents may call from this package.
-// The rules read fixed context keys and typed specs, so Usage is empty.
+// The criterion input expires-at is also accepted as the typed Spec
+// ExpirySpec (see IsExpired).
 var Funcs = toulmin.Registry{
-	"IsCurrentState": {Fn: IsCurrentState, Usage: ""},
-	"IsExpired":      {Fn: IsExpired, Usage: ""},
-	"IsOwner":        {Fn: IsOwner, Usage: ""},
+	"IsCurrentState": {Fn: IsCurrentState, Usage: `
+in:
+  from: string
+  current-state: string
+`},
+	"IsExpired": {Fn: IsExpired, Usage: `
+in:
+  expires-at: time.Time
+`},
+	"IsOwner": {Fn: IsOwner, Usage: `
+in:
+  user-id: string
+  resource-owner-id: string
+`},
 }

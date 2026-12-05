@@ -12,7 +12,9 @@ func TestMachine_Can_Allowed(t *testing.T) {
 	m := NewMachine()
 
 	g := toulmin.NewGraph("proposal:accept")
-	g.Rule(IsCurrentState)
+	g.Rule(IsCurrentState).
+		With(toulmin.InSpec{Name: "from", Path: []string{"from"}}).
+		With(toulmin.InSpec{Name: "current-state", Path: []string{"currentState"}})
 
 	m.Add("pending", "accept", "accepted", g)
 

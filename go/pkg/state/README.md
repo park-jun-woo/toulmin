@@ -13,9 +13,16 @@ import "github.com/park-jun-woo/toulmin/go/pkg/state"
 ## Quick Start
 
 ```go
+// in binds a rule input to a ctx key filled by Machine (see "Context keys").
+in := func(name, key string) toulmin.InSpec {
+    return toulmin.InSpec{Name: name, Path: []string{key}}
+}
+
 g := toulmin.NewGraph("proposal:accept")
-current := g.Rule(state.IsCurrentState)
-owner := g.Rule(state.IsOwner)
+current := g.Rule(state.IsCurrentState).
+    With(in("from", "from")).With(in("current-state", "currentState"))
+owner := g.Rule(state.IsOwner).
+    With(in("user-id", "userID")).With(in("resource-owner-id", "resourceOwnerID"))
 expired := g.Counter(state.IsExpired).With(&state.ExpirySpec{ExpiresAt: deadline})
 override := g.Except(isAdminOverride)
 expired.Attacks(current)
@@ -31,13 +38,29 @@ verdict, _ := m.Can(req, ctx)
 
 ## Rules
 
-| Rule | Spec | Description |
-|---|---|---|
-| `IsCurrentState` | nil | ground.CurrentState == claim.From |
-| `IsOwner` | *OwnerSpec | User ID matches resource owner ID |
-| `IsExpired` | *ExpirySpec | Resource expiry has passed |
+`func(ctx toulmin.Context, specs toulmin.Specs) (float64, any)` — +1 holds, -1 does not; evidence is nil or the input error. Rules read no fixed ctx keys: every runtime fact is a named input (`toulmin.InSpec`, a ctx path or a literal). A criterion input can also come as its typed Spec (TANGL criterion clause or Go `.With`), found by type among specs; the typed Spec wins.
 
-`Funcs` (`toulmin.Registry`) lists every rule above by Go function name for TANGL documents; Usage is empty because the rules read fixed ctx keys and typed specs.
+| Rule | Inputs (`in:`) | Typed Spec | +1 when |
+|---|---|---|---|
+| `IsCurrentState` | `from: string`, `current-state: string` | — | current-state == from |
+| `IsOwner` | `user-id: string`, `resource-owner-id: string` | `*OwnerSpec` (accepted, no criterion) | user-id == resource-owner-id |
+| `IsExpired` | `expires-at: time.Time` | `*ExpirySpec` for `expires-at` | now is after expires-at |
+
+All inputs are required (without the typed Spec); a missing or mistyped input gives -1 with the error as evidence. `Funcs` (`toulmin.Registry`) lists every rule above by Go function name with this Usage for TANGL documents.
+
+### Context keys
+
+`Can` and `CanTrace` fill the ctx under these keys; bind rule inputs to them with `toulmin.InSpec{Name: ..., Path: []string{key}}` (a second step reads a map key or struct field, e.g. `[]string{"resource", "ExpiresAt"}`).
+
+| Key | Source |
+|---|---|
+| `from`, `to`, `event` | `TransitionRequest.From`, `.To`, `.Event` |
+| `currentState` | `TransitionContext.CurrentState` |
+| `user` | `TransitionContext.User` |
+| `resource` | `TransitionContext.Resource` |
+| `metadata` | `TransitionContext.Metadata` |
+| `userID` | `TransitionContext.UserID` |
+| `resourceOwnerID` | `TransitionContext.ResourceOwnerID` |
 
 ### Spec Types
 

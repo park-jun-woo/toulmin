@@ -14,7 +14,9 @@ func TestMachine_Can_ExpiredWithOverride(t *testing.T) {
 	expiresAt := time.Now().Add(-1 * time.Hour) // expired
 
 	g := toulmin.NewGraph("proposal:accept")
-	current := g.Rule(IsCurrentState)
+	current := g.Rule(IsCurrentState).
+		With(toulmin.InSpec{Name: "from", Path: []string{"from"}}).
+		With(toulmin.InSpec{Name: "current-state", Path: []string{"currentState"}})
 	expired := g.Counter(IsExpired).With(&ExpirySpec{ExpiresAt: expiresAt})
 	override := g.Except(isAdmin)
 	expired.Attacks(current)

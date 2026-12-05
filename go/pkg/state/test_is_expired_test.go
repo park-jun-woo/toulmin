@@ -13,10 +13,10 @@ func TestIsExpired(t *testing.T) {
 	tests := []struct {
 		name string
 		exp  time.Time
-		want bool
+		want float64
 	}{
-		{"expired", time.Now().Add(-1 * time.Hour), true},
-		{"not expired", time.Now().Add(1 * time.Hour), false},
+		{"expired", time.Now().Add(-1 * time.Hour), 1},
+		{"not expired", time.Now().Add(1 * time.Hour), -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
