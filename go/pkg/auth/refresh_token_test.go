@@ -3,6 +3,7 @@
 package auth
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -26,7 +27,7 @@ func TestRefreshToken(t *testing.T) {
 		t.Fatalf("expires-at must be about now+1h: %v", exp)
 	}
 	claims, err := parseToken(tok.(string))
-	if err != nil || claims["user_id"] != 7.0 {
+	if err != nil || claims["user_id"] != json.Number("7") {
 		t.Fatalf("parse: %v, %v", claims, err)
 	}
 

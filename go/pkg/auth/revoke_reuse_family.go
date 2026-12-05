@@ -13,7 +13,7 @@ import (
 // RefreshRotate returns is what matters to the caller.
 func revokeReuseFamily(ctx context.Context, store RefreshStore, claimsRaw json.RawMessage) {
 	var matcher ClaimMatcher
-	if err := json.Unmarshal(claimsRaw, &matcher); err != nil || len(matcher) == 0 {
+	if err := decodeJSONNumber(claimsRaw, &matcher); err != nil || len(matcher) == 0 {
 		return
 	}
 	_ = store.RevokeAll(ctx, matcher)

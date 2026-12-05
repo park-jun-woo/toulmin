@@ -18,6 +18,8 @@ func TestMatchClaims(t *testing.T) {
 		{stored, ClaimMatcher{"user_id": 1.0}, true},
 		{stored, ClaimMatcher{"org_id": int64(1)}, false},
 		{stored, ClaimMatcher{"user_id": int64(2)}, false},
+		{json.RawMessage(`{"user_id":9007199254740993}`), ClaimMatcher{"user_id": int64(9007199254740993)}, true},
+		{json.RawMessage(`{"user_id":9007199254740993}`), ClaimMatcher{"user_id": int64(9007199254740992)}, false},
 		{json.RawMessage(`not json`), ClaimMatcher{"user_id": int64(1)}, false},
 	}
 	for i, c := range cases {

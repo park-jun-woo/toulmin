@@ -8,7 +8,7 @@ import "encoding/json"
 // the stored JSON claims (shallow equality on top-level keys).
 func matchClaims(stored json.RawMessage, matcher ClaimMatcher) bool {
 	var m map[string]any
-	if err := json.Unmarshal(stored, &m); err != nil {
+	if err := decodeJSONNumber(stored, &m); err != nil {
 		return false
 	}
 	for k, want := range matcher {
@@ -16,7 +16,8 @@ func matchClaims(stored json.RawMessage, matcher ClaimMatcher) bool {
 		if !ok {
 			return false
 		}
-		// Compare via JSON serialization so numeric types coerce uniformly.
+		// Compare via JSON serialization so numeric types coerce uniformly;
+		// stored numbers stay json.Number, so large integers compare exactly.
 		a, _ := json.Marshal(got)
 		b, _ := json.Marshal(want)
 		if string(a) != string(b) {

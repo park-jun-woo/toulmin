@@ -22,7 +22,7 @@ func TestVerifyToken(t *testing.T) {
 	}
 	v, _ := ctx.Get("me")
 	claims, ok := v.(map[string]any)
-	if !ok || claims["user_id"] != 9.0 || claims["role"] != "user" {
+	if !ok || claims["user_id"] != int64(9) || claims["role"] != "user" {
 		t.Fatalf("claims: %#v", v)
 	}
 

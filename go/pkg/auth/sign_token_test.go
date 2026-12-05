@@ -3,6 +3,8 @@
 package auth
 
 import (
+	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +22,7 @@ func TestSignToken(t *testing.T) {
 		t.Fatalf("exp %v not now+1m", exp)
 	}
 	claims, err := parseToken(tok)
-	if err != nil || claims["user_id"] != 5.0 || int64(claims["exp"].(float64)) != exp.Unix() {
+	if err != nil || claims["user_id"] != json.Number("5") || claims["exp"] != json.Number(strconv.FormatInt(exp.Unix(), 10)) {
 		t.Fatalf("parse back: %v, %v", claims, err)
 	}
 	if jti, _ := claims["jti"].(string); len(jti) != 32 {

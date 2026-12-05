@@ -9,7 +9,8 @@ import (
 )
 
 // claimsToMap converts the passthrough claims (any) to jwt.MapClaims via
-// JSON round-trip. A nil claims produces an empty map. Claims that do not
+// JSON round-trip, keeping numbers as json.Number so integer IDs beyond 2^53
+// are signed exactly. A nil claims produces an empty map. Claims that do not
 // marshal to a JSON object are an error.
 func claimsToMap(in any) (jwt.MapClaims, error) {
 	if in == nil {
@@ -20,7 +21,7 @@ func claimsToMap(in any) (jwt.MapClaims, error) {
 		return nil, err
 	}
 	out := jwt.MapClaims{}
-	if err := json.Unmarshal(raw, &out); err != nil {
+	if err := decodeJSONNumber(raw, &out); err != nil {
 		return nil, err
 	}
 	return out, nil

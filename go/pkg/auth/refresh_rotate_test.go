@@ -56,7 +56,7 @@ func TestRefreshRotate(t *testing.T) {
 	newRefresh, _ := ctx.Get("refresh")
 	exp, _ := ctx.Get("exp")
 	got, err := parseToken(access.(string))
-	if err != nil || got["user_id"] != 1.0 || got["org_id"] != 42.0 {
+	if err != nil || got["user_id"] != json.Number("1") || got["org_id"] != json.Number("42") {
 		t.Fatalf("new access claims: %v, %v", got, err)
 	}
 	if e, ok := exp.(time.Time); !ok || e.Before(time.Now().Add(59*time.Minute)) {

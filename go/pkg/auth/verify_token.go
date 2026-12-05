@@ -5,8 +5,9 @@ package auth
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // VerifyToken is a do: it verifies the input token as an HS256-signed,
-// unexpired JWT and writes its claim set to claims as map[string]any (JSON
-// numbers are float64). Only HS256 is accepted; any other alg, a bad
+// unexpired JWT and writes its claim set to claims as map[string]any. JSON
+// numbers come out as int64 when they are integers (IDs beyond 2^53 stay
+// exact) and float64 otherwise. Only HS256 is accepted; any other alg, a bad
 // signature, an expired token, or a missing secret is an error, which stops
 // the workflow (callers map it to 401).
 func VerifyToken(ctx toulmin.Context, specs toulmin.Specs) error {
@@ -18,5 +19,5 @@ func VerifyToken(ctx toulmin.Context, specs toulmin.Specs) error {
 	if err != nil {
 		return err
 	}
-	return specs.Set(ctx, "claims", map[string]any(claims))
+	return specs.Set(ctx, "claims", plainNumbers(map[string]any(claims)))
 }

@@ -4,7 +4,8 @@ package auth
 
 import "github.com/golang-jwt/jwt/v5"
 
-// parseToken parses token as an HS256-signed JWT and returns its claim set.
+// parseToken parses token as an HS256-signed JWT and returns its claim set,
+// numbers kept as json.Number (no float64 rounding of large integer IDs).
 // Only HS256 is accepted; jwt.WithValidMethods rejects every other alg
 // (alg-confusion, alg=none) before the key is looked up.
 func parseToken(token string) (jwt.MapClaims, error) {
@@ -15,7 +16,7 @@ func parseToken(token string) (jwt.MapClaims, error) {
 	claims := jwt.MapClaims{}
 	_, err = jwt.ParseWithClaims(token, claims, func(*jwt.Token) (any, error) {
 		return []byte(secret), nil
-	}, jwt.WithValidMethods([]string{"HS256"}))
+	}, jwt.WithValidMethods([]string{"HS256"}), jwt.WithJSONNumber())
 	if err != nil {
 		return nil, err
 	}

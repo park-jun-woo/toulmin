@@ -13,7 +13,7 @@ func TestClaimsToMap(t *testing.T) {
 		t.Fatalf("nil: %v, %v", m, err)
 	}
 	m, err = claimsToMap(sampleClaim{UserID: 7, Email: "e"})
-	if err != nil || m["user_id"] != 7.0 || m["email"] != "e" {
+	if err != nil || m["user_id"] != json.Number("7") || m["email"] != "e" {
 		t.Fatalf("struct: %v, %v", m, err)
 	}
 	m, err = claimsToMap(json.RawMessage(`{"k":"v"}`))
