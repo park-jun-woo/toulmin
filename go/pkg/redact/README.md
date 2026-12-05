@@ -22,6 +22,10 @@ Go 표준 `log/slog` 핸들러는 `HandlerOptions.ReplaceAttr`에 콜백을 꽂�
 
 - `ReplaceAttr(sensitiveKeys map[string]bool) func([]string, slog.Attr) slog.Attr` — `slog.HandlerOptions.ReplaceAttr`에 그대로 꽂을 수 있는 콜백을 반환. 들어온 `attr.Key`를 소문자로 내려 맵을 조회하고, 일치하면 값을 `Redacted`로 치환, 아니면 그대로 통과. 대소문자 혼용 키(`Authorization` 등)도 마스킹된다. 맵을 읽기만 하므로 동시성 안전이지만, 호출자는 시작 시점에 맵을 만들고 이후 변형하지 않아야 한다.
 
+### `Funcs`
+
+`var Funcs = toulmin.Registry{}` — TANGL 문서가 부를 수 있는 rule/do 함수 목록. 이 패키지에는 rule/do 함수가 없어 비어 있다.
+
 ## 사용 예시
 
 ### Go 직접 호출 — 기본 키로 logger 구성

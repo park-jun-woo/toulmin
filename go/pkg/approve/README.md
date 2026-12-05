@@ -47,6 +47,8 @@ result, _ := f.Evaluate(req, func(step string) *approve.ApprovalContext {
 | `IsUrgent` | nil | Request metadata has urgent=true |
 | `IsCEOOverride` | nil | Approver role is "ceo" (via ctx "approverRole") |
 
+`Funcs` (`toulmin.Registry`) lists every rule above by Go function name for TANGL documents; Usage is empty because the rules read fixed ctx keys and typed specs.
+
 ### Spec Types
 
 ```go

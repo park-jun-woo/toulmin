@@ -27,6 +27,10 @@ offset 기반 페이지네이션 응답. 전체 개수(`total`)를 포함하므�
 | NextCursor | string | `next_cursor` | 다음 페이지 요청 시 전달할 커서 토큰 |
 | HasNext | bool | `has_next` | 다음 페이지 존재 여부 |
 
+### `Funcs`
+
+`var Funcs = toulmin.Registry{}` — TANGL 문서가 부를 수 있는 rule/do 함수 목록. 이 패키지에는 rule/do 함수가 없어 비어 있다.
+
 ## 사용 예시
 
 ### SSaC 시퀀스 (offset)

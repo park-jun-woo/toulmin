@@ -40,6 +40,8 @@ mux.Handle("/admin/users", policy.Guard(g, buildCtx)(adminHandler))
 | `IsRateLimited` | nil | Client IP is rate limited |
 | `HasHeader` | *HeaderSpec | Named header exists and is non-empty |
 
+`Funcs` (`toulmin.Registry`) lists every rule above by Go function name for TANGL documents; Usage is empty because the rules read fixed ctx keys and typed specs.
+
 ### Spec Types
 
 All spec types implement `SpecName() string` and `Validate() error`. Func fields are forbidden.

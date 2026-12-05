@@ -39,6 +39,8 @@ active, _ := flags.List(uctx)
 | `IsLegacyBrowser` | nil | Attributes["legacy_browser"] is true |
 | `IsUserInPercentage` | *PercentageSpec | Deterministic hash rollout (spec.Percentage, e.g. 0.3 = 30%) |
 
+All rules above are registered in `Funcs` (a `toulmin.Registry`, keyed by function name) for TANGL documents.
+
 ### Spec Types
 
 ```go

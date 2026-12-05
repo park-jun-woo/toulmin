@@ -37,6 +37,8 @@ verdict, _ := m.Can(req, ctx)
 | `IsOwner` | *OwnerSpec | User ID matches resource owner ID |
 | `IsExpired` | *ExpirySpec | Resource expiry has passed |
 
+`Funcs` (`toulmin.Registry`) lists every rule above by Go function name for TANGL documents; Usage is empty because the rules read fixed ctx keys and typed specs.
+
 ### Spec Types
 
 ```go

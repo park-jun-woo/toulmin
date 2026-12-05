@@ -50,6 +50,8 @@ result, _ := mod.Review(content, ctx)
 | `IsAdultChannel` | nil | Channel is age-gated |
 | `HasMinPosts` | *MinPostsSpec | Author post count >= spec.MinPosts |
 
+All rules above are registered in `Funcs` (a `toulmin.Registry`, keyed by function name) for TANGL documents.
+
 ### Spec Types
 
 ```go

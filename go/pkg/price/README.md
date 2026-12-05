@@ -73,6 +73,8 @@ type BulkOrderSpec struct {
 | `IsAlreadyDiscounted` | nil | Purchase already discounted (Rebuttal) |
 | `IsBulkOrder` | *BulkOrderSpec | Order quantity >= spec.MinQuantity |
 
+All rules above are registered in `Funcs` (a `toulmin.Registry`, keyed by function name) for TANGL documents.
+
 ## Pricer
 
 ```go
