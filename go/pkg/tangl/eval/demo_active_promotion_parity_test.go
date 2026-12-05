@@ -47,9 +47,9 @@ func TestDemoActivePromotionParity(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("promotions", tc.promotions)
 		got, _ := fn(ctx, specs)
-		want, _ := price.HasActivePromotion(ctx, specs)
-		if got != want {
-			t.Errorf("%s: eval=%t, hand-written=%t", tc.name, got, want)
+		want, _ := price.HasActivePromotion(ctx, append(toulmin.Specs{toulmin.InSpec{Name: "promotions", Path: []string{"promotions"}}}, specs...))
+		if got != (want > 0) {
+			t.Errorf("%s: eval=%t, hand-written=%v", tc.name, got, want)
 		}
 	}
 }

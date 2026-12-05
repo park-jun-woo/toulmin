@@ -40,9 +40,9 @@ func TestDemoTrustedUserParity(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("author", tc.author)
 		got, _ := fn(ctx, specs)
-		want, _ := moderate.IsTrustedUser(ctx, specs)
-		if got != want {
-			t.Errorf("%s: eval=%t, hand-written=%t", tc.name, got, want)
+		want, _ := moderate.IsTrustedUser(ctx, append(toulmin.Specs{toulmin.InSpec{Name: "trust-score", Path: []string{"author", "TrustScore"}}}, specs...))
+		if got != (want > 0) {
+			t.Errorf("%s: eval=%t, hand-written=%v", tc.name, got, want)
 		}
 	}
 }

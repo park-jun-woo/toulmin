@@ -46,9 +46,9 @@ func TestDemoHasCouponParity(t *testing.T) {
 		ctx.Set("coupons", tc.coupons)
 		ctx.Set("basePrice", tc.base)
 		got, _ := fn(ctx, specs)
-		want, _ := price.HasCoupon(ctx, specs)
-		if got != want {
-			t.Errorf("%s: eval=%t, hand-written=%t", tc.name, got, want)
+		want, _ := price.HasCoupon(ctx, append(toulmin.Specs{toulmin.InSpec{Name: "coupons", Path: []string{"coupons"}}, toulmin.InSpec{Name: "base-price", Path: []string{"basePrice"}}}, specs...))
+		if got != (want > 0) {
+			t.Errorf("%s: eval=%t, hand-written=%v", tc.name, got, want)
 		}
 	}
 }

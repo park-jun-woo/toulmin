@@ -43,9 +43,9 @@ func TestDemoIPInListParity(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("clientIP", tc.clientIP)
 		got, _ := fn(ctx, specs)
-		want, _ := policy.IsIPInList(ctx, specs)
-		if got != want {
-			t.Errorf("%s: eval=%t, hand-written=%t", tc.name, got, want)
+		want, _ := policy.IsIPInList(ctx, append(toulmin.Specs{toulmin.InSpec{Name: "client-ip", Path: []string{"clientIP"}}}, specs...))
+		if got != (want > 0) {
+			t.Errorf("%s: eval=%t, hand-written=%v", tc.name, got, want)
 		}
 	}
 }
