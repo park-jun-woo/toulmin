@@ -6,12 +6,14 @@ import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // Funcs lists the functions TANGL documents may call from this package.
 // The criterion input expires-at is also accepted as the typed Spec
-// ExpirySpec (see IsExpired).
+// ExpirySpec (see IsExpired). The states and IDs compared by IsCurrentState
+// and IsOwner are any: a string, json.Number, integer or float, equal by
+// value (int64 5 = "5" = json.Number "5").
 var Funcs = toulmin.Registry{
 	"IsCurrentState": {Fn: IsCurrentState, Usage: `
 in:
-  from: string
-  current-state: string
+  from: any
+  current-state: any
 `},
 	"IsExpired": {Fn: IsExpired, Usage: `
 in:
@@ -19,7 +21,7 @@ in:
 `},
 	"IsOwner": {Fn: IsOwner, Usage: `
 in:
-  user-id: string
-  resource-owner-id: string
+  user-id: any
+  resource-owner-id: any
 `},
 }

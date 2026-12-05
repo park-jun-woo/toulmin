@@ -6,7 +6,9 @@ import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // Funcs lists the functions TANGL documents may call from this package.
 // Criteria inputs header, role and list are also accepted as the typed Specs
-// HeaderSpec, RoleSpec and IPListSpec (see each rule's doc).
+// HeaderSpec, RoleSpec and IPListSpec (see each rule's doc). The IDs and roles
+// compared by IsOwner and IsInRole are any: a string, json.Number, integer or
+// float, equal by value (int64 5 = "5" = json.Number "5").
 var Funcs = toulmin.Registry{
 	"HasHeader": {Fn: HasHeader, Usage: `
 in:
@@ -25,14 +27,14 @@ in:
 	"IsInRole": {Fn: IsInRole, Usage: `
 in:
   user: any
-  user-role: string
-  role: string
+  user-role: any
+  role: any
 `},
 	"IsOwner": {Fn: IsOwner, Usage: `
 in:
   user: any
-  user-id: string
-  resource-owner: string
+  user-id: any
+  resource-owner: any
 `},
 	"IsRateLimited": {Fn: IsRateLimited, Usage: `
 in:

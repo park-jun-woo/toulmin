@@ -1,23 +1,25 @@
 //ff:func feature=state type=rule control=sequence
-//ff:what IsCurrentState: current-state 가 전이 요청의 from 과 같으면 +1
+//ff:what IsCurrentState: current-state 가 전이 요청의 from 과 값이 같으면 +1
 package state
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // IsCurrentState is a rule: +1 when current-state equals from (the
-// transition request's source state), -1 otherwise. Both inputs are
-// required: a missing or mistyped input gives -1 with the input error as
-// evidence.
+// transition request's source state) by value, -1 otherwise. States may be
+// strings, json.Numbers, integers or floats compared like IsOwner's IDs
+// (int64 2 = "2"). Both inputs are required: a missing input, or one that is
+// not a string or number, gives -1 with the input error as evidence; a nil
+// or empty state gives -1, evidence nil.
 func IsCurrentState(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
-	from, err := toulmin.Arg[string](ctx, specs, "from")
+	from, err := scalarArg(ctx, specs, "from")
 	if err != nil {
 		return -1, err
 	}
-	current, err := toulmin.Arg[string](ctx, specs, "current-state")
+	current, err := scalarArg(ctx, specs, "current-state")
 	if err != nil {
 		return -1, err
 	}
-	if current != from {
+	if current == "" || current != from {
 		return -1, nil
 	}
 	return 1, nil

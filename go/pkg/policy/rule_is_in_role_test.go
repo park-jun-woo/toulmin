@@ -28,7 +28,8 @@ func TestIsInRoleRule(t *testing.T) {
 		{"no user", toulmin.Specs{userRole, &RoleSpec{Role: "admin"}}, -1, false},
 		{"user-role missing", toulmin.Specs{user, &RoleSpec{Role: "admin"}}, -1, true},
 		{"role missing", toulmin.Specs{user, userRole}, -1, true},
-		{"role wrong type", toulmin.Specs{user, userRole, toulmin.InSpec{Name: "role", Value: int64(1)}}, -1, true},
+		{"role wrong type", toulmin.Specs{user, userRole, toulmin.InSpec{Name: "role", Value: true}}, -1, true},
+		{"role number vs name", toulmin.Specs{user, userRole, toulmin.InSpec{Name: "role", Value: int64(1)}}, -1, false},
 	}
 	for _, tt := range tests {
 		got, ev := IsInRole(ctx, tt.specs)

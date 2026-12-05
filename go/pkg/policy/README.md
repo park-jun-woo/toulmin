@@ -42,13 +42,15 @@ mux.Handle("/admin/users", policy.Guard(g, buildCtx)(adminHandler))
 | Rule | Inputs (`in:`) | Typed Spec | +1 when |
 |---|---|---|---|
 | `IsAuthenticated` | `user: any` | — | user is present and non-nil |
-| `IsInRole` | `user: any`, `user-role: string`, `role: string` | `*RoleSpec` for `role` | user present and user-role == role |
-| `IsOwner` | `user: any`, `user-id: string`, `resource-owner: string` | `*OwnerSpec` (accepted, no criterion) | user present and user-id == resource-owner |
+| `IsInRole` | `user: any`, `user-role: any`, `role: any` | `*RoleSpec` for `role` | user present and user-role == role (by value) |
+| `IsOwner` | `user: any`, `user-id: any`, `resource-owner: any` | `*OwnerSpec` (accepted, no criterion) | user present and user-id == resource-owner (by value) |
 | `IsIPInList` | `list: []string`, `client-ip: string` | `*IPListSpec` for `list` | client-ip is in list |
 | `IsRateLimited` | `rate-limiter: RateLimiter`, `client-ip: string` | — | rate-limiter reports client-ip as limited |
 | `HasHeader` | `header: string`, `headers: map[string]string` | `*HeaderSpec` for `header` | headers[header] is non-empty |
 
 `user`, `headers` and `rate-limiter` are optional (missing → -1, or no headers); the others are required, and a missing or mistyped input gives -1 with the error as evidence. `Funcs` (`toulmin.Registry`) lists every rule above by Go function name with this Usage for TANGL documents.
+
+Value comparison (`IsOwner`, `IsInRole`): the compared inputs are `any` — a string, `json.Number`, integer or float — and equal by value whatever the Go type: `int64(5)`, `"5"` and `json.Number("5")` are the same; `"05"`, `"5.0"` and `json.Number("5e0")` are not `5` (strings are not trimmed or parsed). A nil or empty value never matches (-1, evidence nil); any other type (bool, struct, slice, …) is a mistyped input.
 
 ### Context keys
 
