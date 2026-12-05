@@ -1,5 +1,5 @@
 //ff:func feature=engine type=util control=sequence
-//ff:what TestResolvedSpecs — paths and nested refs become literal values; absent paths and other Specs stay
+//ff:what TestResolvedSpecs — paths and nested refs become literal values; absent paths, unresolved refs and other Specs stay
 package toulmin
 
 import (
@@ -15,12 +15,14 @@ func TestResolvedSpecs(t *testing.T) {
 		InSpec{Name: "p", Path: []string{"k"}},
 		InSpec{Name: "m", Path: []string{"none"}},
 		InSpec{Name: "l", Value: map[string]any{"r": CtxRef{Path: []string{"k"}}}},
+		InSpec{Name: "u", Value: map[string]any{"r": CtxRef{Path: []string{"none"}}}},
 		other,
 	}
 	want := Specs{
 		InSpec{Name: "p", Value: "v"},
 		InSpec{Name: "m", Path: []string{"none"}},
 		InSpec{Name: "l", Value: map[string]any{"r": "v"}},
+		InSpec{Name: "u", Value: map[string]any{"r": CtxRef{Path: []string{"none"}}}},
 		other,
 	}
 	if got := resolvedSpecs(ctx, in); !reflect.DeepEqual(got, want) {

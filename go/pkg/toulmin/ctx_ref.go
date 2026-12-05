@@ -13,7 +13,8 @@ package toulmin
 //		"user-id": toulmin.CtxRef{Path: []string{"user", "id"}},
 //	}}
 //
-// An absent reference resolves to nil.
+// An absent reference is an error for Arg; Specs.Get and OptArg treat a
+// top-level one as an absent input and a nested one as nil.
 type CtxRef struct {
 	Path []string
 }

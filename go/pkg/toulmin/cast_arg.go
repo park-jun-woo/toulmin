@@ -1,5 +1,5 @@
 //ff:func feature=engine type=util control=sequence
-//ff:what castArg — asserts an input value to T, treating nil as T's zero value
+//ff:what castArg — asserts an input value to T, treating nil as T's zero value (OptArg; Arg rejects nil before)
 package toulmin
 
 import "fmt"

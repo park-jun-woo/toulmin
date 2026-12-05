@@ -3,12 +3,12 @@
 package toulmin
 
 // resolveSlice returns a copy of s with its elements resolved by
-// resolveRefs, or s itself (changed false) when no element contains a
-// reference.
-func resolveSlice(ctx Context, s []any) (any, bool) {
+// resolveRefs (unresolved paths appended to *missing), or s itself
+// (changed false) when no element contains a reference.
+func resolveSlice(ctx Context, s []any, missing *[]string) (any, bool) {
 	var out []any
 	for i, e := range s {
-		r, changed := resolveRefs(ctx, e)
+		r, changed := resolveRefs(ctx, e, missing)
 		if changed && out == nil {
 			out = append(make([]any, 0, len(s)), s...)
 		}
