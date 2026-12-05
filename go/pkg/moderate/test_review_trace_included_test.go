@@ -10,7 +10,7 @@ import (
 
 func TestReview_TraceIncluded(t *testing.T) {
 	g := toulmin.NewGraph("test:trace")
-	g.Rule(IsVerifiedUser)
+	g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}})
 
 	mod := NewModerator(g)
 	content := &Content{Body: "hello"}

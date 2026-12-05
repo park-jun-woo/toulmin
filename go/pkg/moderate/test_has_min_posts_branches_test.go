@@ -1,5 +1,5 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what TestHasMinPosts_Branches — covers empty specs and non-Author author branches of HasMinPosts
+//ff:what TestHasMinPosts_Branches — no criterion and a non-Author author give -1 with evidence
 package moderate
 
 import (
@@ -9,21 +9,22 @@ import (
 )
 
 func TestHasMinPosts_Branches(t *testing.T) {
-	t.Run("EmptySpecs", func(t *testing.T) {
+	count := toulmin.InSpec{Name: "post-count", Path: []string{"author", "PostCount"}}
+	t.Run("NoCriterion", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("author", &Author{PostCount: 100})
-		got, _ := HasMinPosts(ctx, toulmin.Specs{})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := HasMinPosts(ctx, toulmin.Specs{count})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 
 	t.Run("NonAuthor", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("author", "not-an-author")
-		got, _ := HasMinPosts(ctx, toulmin.Specs{&MinPostsSpec{MinPosts: 10}})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := HasMinPosts(ctx, toulmin.Specs{count, &MinPostsSpec{MinPosts: 10}})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 }

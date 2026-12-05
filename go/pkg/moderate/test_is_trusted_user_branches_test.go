@@ -1,5 +1,5 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what TestIsTrustedUser_Branches — covers empty specs and non-Author author branches of IsTrustedUser
+//ff:what TestIsTrustedUser_Branches — no criterion and a non-Author author give -1 with evidence
 package moderate
 
 import (
@@ -9,21 +9,22 @@ import (
 )
 
 func TestIsTrustedUser_Branches(t *testing.T) {
-	t.Run("EmptySpecs", func(t *testing.T) {
+	score := toulmin.InSpec{Name: "trust-score", Path: []string{"author", "TrustScore"}}
+	t.Run("NoCriterion", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("author", &Author{TrustScore: 0.95})
-		got, _ := IsTrustedUser(ctx, toulmin.Specs{})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := IsTrustedUser(ctx, toulmin.Specs{score})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 
 	t.Run("NonAuthor", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("author", "not-an-author")
-		got, _ := IsTrustedUser(ctx, toulmin.Specs{&TrustScoreSpec{MinScore: 0.9}})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := IsTrustedUser(ctx, toulmin.Specs{score, &TrustScoreSpec{MinScore: 0.9}})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 }

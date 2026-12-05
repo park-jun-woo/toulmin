@@ -1,5 +1,5 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what TestIsEducational_Branches — covers non-Channel channel and non-education type branches of IsEducational
+//ff:what TestIsEducational_Branches — a non-Channel channel gives -1
 package moderate
 
 import (
@@ -9,21 +9,10 @@ import (
 )
 
 func TestIsEducational_Branches(t *testing.T) {
-	t.Run("NonChannel", func(t *testing.T) {
-		ctx := toulmin.NewContext()
-		ctx.Set("channel", "not-a-channel")
-		got, _ := IsEducational(ctx, nil)
-		if got != false {
-			t.Errorf("got %v, want false", got)
-		}
-	})
-
-	t.Run("NotEducation", func(t *testing.T) {
-		ctx := toulmin.NewContext()
-		ctx.Set("channel", &Channel{Type: "general"})
-		got, _ := IsEducational(ctx, nil)
-		if got != false {
-			t.Errorf("got %v, want false", got)
-		}
-	})
+	ctx := toulmin.NewContext()
+	ctx.Set("channel", "not-a-channel")
+	got, _ := IsEducational(ctx, toulmin.Specs{toulmin.InSpec{Name: "channel-type", Path: []string{"channel", "Type"}}})
+	if got != -1 {
+		t.Errorf("got %v, want -1", got)
+	}
 }

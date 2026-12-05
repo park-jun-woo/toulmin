@@ -1,5 +1,5 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what TestIsNewsContext_NonChannel — covers non-Channel channel branch of IsNewsContext
+//ff:what TestIsNewsContext_NonChannel — a non-Channel channel gives -1
 package moderate
 
 import (
@@ -11,8 +11,8 @@ import (
 func TestIsNewsContext_NonChannel(t *testing.T) {
 	ctx := toulmin.NewContext()
 	ctx.Set("channel", "not-a-channel")
-	got, _ := IsNewsContext(ctx, nil)
-	if got != false {
-		t.Errorf("got %v, want false", got)
+	got, _ := IsNewsContext(ctx, toulmin.Specs{toulmin.InSpec{Name: "channel-type", Path: []string{"channel", "Type"}}})
+	if got != -1 {
+		t.Errorf("got %v, want -1", got)
 	}
 }

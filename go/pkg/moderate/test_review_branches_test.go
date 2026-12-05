@@ -55,7 +55,7 @@ func TestReview_Branches(t *testing.T) {
 
 	t.Run("Flag", func(t *testing.T) {
 		g := toulmin.NewGraph("test:flag")
-		g.Rule(IsVerifiedUser).Qualifier(0.6)
+		g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}}).Qualifier(0.6)
 
 		mod := NewModerator(g)
 		content := &Content{Body: "hello"}

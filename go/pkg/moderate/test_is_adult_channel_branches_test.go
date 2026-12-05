@@ -1,5 +1,5 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what TestIsAdultChannel_NonChannel — covers non-Channel channel branch of IsAdultChannel
+//ff:what TestIsAdultChannel_NonChannel — a non-Channel channel gives -1
 package moderate
 
 import (
@@ -11,8 +11,8 @@ import (
 func TestIsAdultChannel_NonChannel(t *testing.T) {
 	ctx := toulmin.NewContext()
 	ctx.Set("channel", "not-a-channel")
-	got, _ := IsAdultChannel(ctx, nil)
-	if got != false {
-		t.Errorf("got %v, want false", got)
+	got, _ := IsAdultChannel(ctx, toulmin.Specs{toulmin.InSpec{Name: "age-gated", Path: []string{"channel", "AgeGated"}}})
+	if got != -1 {
+		t.Errorf("got %v, want -1", got)
 	}
 }

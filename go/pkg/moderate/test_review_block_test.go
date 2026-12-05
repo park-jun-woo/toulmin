@@ -12,8 +12,8 @@ func TestReview_Block(t *testing.T) {
 	cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"hate_speech": 0.95}}}
 
 	g := toulmin.NewGraph("test:block")
-	verified := g.Rule(IsVerifiedUser)
-	hate := g.Counter(ContainsHateSpeech).With(cb)
+	verified := g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}})
+	hate := g.Counter(ContainsHateSpeech).With(toulmin.InSpec{Name: "body", Path: []string{"body"}}).With(cb)
 	hate.Attacks(verified)
 
 	mod := NewModerator(g)

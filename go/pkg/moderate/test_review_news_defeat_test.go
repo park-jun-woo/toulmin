@@ -12,9 +12,9 @@ func TestReview_NewsDefeat(t *testing.T) {
 	cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"hate_speech": 0.95}}}
 
 	g := toulmin.NewGraph("test:news-defeat")
-	verified := g.Rule(IsVerifiedUser)
-	hate := g.Counter(ContainsHateSpeech).With(cb)
-	news := g.Except(IsNewsContext)
+	verified := g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}})
+	hate := g.Counter(ContainsHateSpeech).With(toulmin.InSpec{Name: "body", Path: []string{"body"}}).With(cb)
+	news := g.Except(IsNewsContext).With(toulmin.InSpec{Name: "channel-type", Path: []string{"channel", "Type"}})
 	hate.Attacks(verified)
 	news.Attacks(hate)
 

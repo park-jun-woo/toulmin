@@ -1,20 +1,29 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what IsTrustedUser: spec(TrustScoreSpec)으로 지정된 최소 신뢰 점수 이상인지 판정
+//ff:what IsTrustedUser — rule: 입력 trust-score 가 기준 점수(TrustScoreSpec 또는 입력 min-score) 이상이면 +1, 아니면 -1
 package moderate
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsTrustedUser checks if the author's trust score meets the minimum.
-// spec is *TrustScoreSpec.
-func IsTrustedUser(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	author, _ := ctx.Get("author")
-	if len(specs) == 0 {
-		return false, nil
+// IsTrustedUser is a rule: +1 when the input trust-score is at least the
+// minimum score, -1 otherwise. The minimum comes from a *TrustScoreSpec
+// anywhere in specs (TANGL 기준 clause or Go .With); without one it is the
+// input min-score (also accepted as the typed Spec TrustScoreSpec). Both
+// numbers accept float64, int64 or int. A missing or mistyped input is -1
+// with the input error as evidence. With Moderator, bind trust-score to the
+// author: InSpec{Name: "trust-score", Path: []string{"author", "TrustScore"}}.
+func IsTrustedUser(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	score, err := argNum(ctx, specs, "trust-score")
+	if err != nil {
+		return -1, err
 	}
-	tb := specs[0].(*TrustScoreSpec)
-	a, ok := author.(*Author)
-	if !ok {
-		return false, nil
+	var minScore float64
+	if ts, ok := specOf[*TrustScoreSpec](specs); ok {
+		minScore = ts.MinScore
+	} else if minScore, err = argNum(ctx, specs, "min-score"); err != nil {
+		return -1, err
 	}
-	return a.TrustScore >= tb.MinScore, nil
+	if score < minScore {
+		return -1, nil
+	}
+	return 1, nil
 }

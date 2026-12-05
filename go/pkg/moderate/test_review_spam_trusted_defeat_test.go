@@ -12,9 +12,9 @@ func TestReview_SpamTrustedDefeat(t *testing.T) {
 	cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"spam": 0.9}}}
 
 	g := toulmin.NewGraph("test:trusted-defeat")
-	verified := g.Rule(IsVerifiedUser)
-	spam := g.Counter(ContainsSpam).With(cb)
-	trusted := g.Except(IsTrustedUser).With(&TrustScoreSpec{MinScore: 0.9})
+	verified := g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}})
+	spam := g.Counter(ContainsSpam).With(toulmin.InSpec{Name: "body", Path: []string{"body"}}).With(cb)
+	trusted := g.Except(IsTrustedUser).With(toulmin.InSpec{Name: "trust-score", Path: []string{"author", "TrustScore"}}).With(&TrustScoreSpec{MinScore: 0.9})
 	spam.Attacks(verified)
 	trusted.Attacks(spam)
 

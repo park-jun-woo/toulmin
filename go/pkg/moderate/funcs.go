@@ -5,15 +5,48 @@ package moderate
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
 // Funcs lists the functions TANGL documents may call from this package.
-// The rules read fixed ctx keys and typed Specs, not InSpec inputs, so Usage is empty.
+// Criteria inputs (classifier, min-score, min-posts) may also arrive as the
+// typed Specs ClassifierSpec, TrustScoreSpec and MinPostsSpec.
 var Funcs = toulmin.Registry{
-	"IsVerifiedUser":     {Fn: IsVerifiedUser, Usage: ""},
-	"IsTrustedUser":      {Fn: IsTrustedUser, Usage: ""},
-	"ContainsHateSpeech": {Fn: ContainsHateSpeech, Usage: ""},
-	"ContainsSpam":       {Fn: ContainsSpam, Usage: ""},
-	"ContainsNSFW":       {Fn: ContainsNSFW, Usage: ""},
-	"IsNewsContext":      {Fn: IsNewsContext, Usage: ""},
-	"IsEducational":      {Fn: IsEducational, Usage: ""},
-	"IsAdultChannel":     {Fn: IsAdultChannel, Usage: ""},
-	"HasMinPosts":        {Fn: HasMinPosts, Usage: ""},
+	"IsVerifiedUser": {Fn: IsVerifiedUser, Usage: `
+in:
+  verified: bool
+`},
+	"IsTrustedUser": {Fn: IsTrustedUser, Usage: `
+in:
+  trust-score: float64
+  min-score: float64
+`},
+	"ContainsHateSpeech": {Fn: ContainsHateSpeech, Usage: `
+in:
+  body: string
+  classifier: Classifier
+`},
+	"ContainsSpam": {Fn: ContainsSpam, Usage: `
+in:
+  body: string
+  classifier: Classifier
+`},
+	"ContainsNSFW": {Fn: ContainsNSFW, Usage: `
+in:
+  body: string
+  classifier: Classifier
+`},
+	"IsNewsContext": {Fn: IsNewsContext, Usage: `
+in:
+  channel-type: string
+`},
+	"IsEducational": {Fn: IsEducational, Usage: `
+in:
+  channel-type: string
+`},
+	"IsAdultChannel": {Fn: IsAdultChannel, Usage: `
+in:
+  age-gated: bool
+`},
+	"HasMinPosts": {Fn: HasMinPosts, Usage: `
+in:
+  post-count: int64
+  min-posts: int64
+`},
 }

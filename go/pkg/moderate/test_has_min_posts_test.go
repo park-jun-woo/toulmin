@@ -1,5 +1,5 @@
 //ff:func feature=moderate type=rule control=iteration dimension=1
-//ff:what TestHasMinPosts — tests HasMinPosts rule
+//ff:what TestHasMinPosts — tests HasMinPosts reading the author's int post count through an InSpec ctx path, criterion as MinPostsSpec
 package moderate
 
 import (
@@ -13,16 +13,17 @@ func TestHasMinPosts(t *testing.T) {
 		name  string
 		count int
 		min   int
-		want  bool
+		want  float64
 	}{
-		{"enough", 100, 10, true},
-		{"not enough", 5, 10, false},
+		{"enough", 100, 10, 1},
+		{"not enough", 5, 10, -1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := toulmin.NewContext()
 			ctx.Set("author", &Author{PostCount: tt.count})
-			got, _ := HasMinPosts(ctx, toulmin.Specs{&MinPostsSpec{MinPosts: tt.min}})
+			specs := toulmin.Specs{toulmin.InSpec{Name: "post-count", Path: []string{"author", "PostCount"}}, &MinPostsSpec{MinPosts: tt.min}}
+			got, _ := HasMinPosts(ctx, specs)
 			if got != tt.want {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}

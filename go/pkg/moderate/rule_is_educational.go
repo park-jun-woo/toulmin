@@ -1,15 +1,20 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what IsEducational: 교육 채널인지 판정
+//ff:what IsEducational — rule: 입력 channel-type 이 "education" 이면 +1, 아니면 -1
 package moderate
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsEducational returns true if the channel type is "education".
-func IsEducational(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	channel, _ := ctx.Get("channel")
-	ch, ok := channel.(*Channel)
-	if !ok {
-		return false, nil
+// IsEducational is a rule: +1 when the input channel-type is "education", -1
+// otherwise. A missing or non-string channel-type is -1 with the input error
+// as evidence. With Moderator, bind it to the channel:
+// InSpec{Name: "channel-type", Path: []string{"channel", "Type"}}.
+func IsEducational(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	channelType, err := toulmin.Arg[string](ctx, specs, "channel-type")
+	if err != nil {
+		return -1, err
 	}
-	return ch.Type == "education", nil
+	if channelType != "education" {
+		return -1, nil
+	}
+	return 1, nil
 }

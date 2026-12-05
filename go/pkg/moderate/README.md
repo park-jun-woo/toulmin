@@ -16,9 +16,13 @@ import "github.com/park-jun-woo/toulmin/go/pkg/moderate"
 classifier := myClassifier{}
 
 g := toulmin.NewGraph("post:publish")
-verified := g.Rule(moderate.IsVerifiedUser)
-hate := g.Counter(moderate.ContainsHateSpeech).With(&moderate.ClassifierSpec{Classifier: classifier})
-news := g.Except(moderate.IsNewsContext)
+verified := g.Rule(moderate.IsVerifiedUser).
+    With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}})
+hate := g.Counter(moderate.ContainsHateSpeech).
+    With(toulmin.InSpec{Name: "body", Path: []string{"body"}}).
+    With(&moderate.ClassifierSpec{Classifier: classifier})
+news := g.Except(moderate.IsNewsContext).
+    With(toulmin.InSpec{Name: "channel-type", Path: []string{"channel", "Type"}})
 hate.Attacks(verified)
 news.Attacks(hate)
 
@@ -38,17 +42,38 @@ result, _ := mod.Review(content, ctx)
 
 ## Rules
 
-| Rule | Spec | Description |
+Every rule has the signature `func(toulmin.Context, toulmin.Specs) (float64, any)`: +1 when it holds, -1 otherwise; the evidence is nil or the input error (the classifier rules give the score). Rules read named inputs (`toulmin.InSpec`), not fixed ctx keys — the caller binds each input to a ctx path or a literal.
+
+| Rule | Inputs (`in:`) | +1 when |
 |---|---|---|
-| `IsVerifiedUser` | nil | Author is verified |
-| `IsTrustedUser` | *TrustScoreSpec | Author trust score >= spec.MinScore |
-| `ContainsHateSpeech` | *ClassifierSpec | AI score > 0.8 |
-| `ContainsSpam` | *ClassifierSpec | AI score > 0.7 |
-| `ContainsNSFW` | *ClassifierSpec | AI score > 0.8 |
-| `IsNewsContext` | nil | Channel type is "news" |
-| `IsEducational` | nil | Channel type is "education" |
-| `IsAdultChannel` | nil | Channel is age-gated |
-| `HasMinPosts` | *MinPostsSpec | Author post count >= spec.MinPosts |
+| `IsVerifiedUser` | `verified: bool` (optional) | verified is true |
+| `IsTrustedUser` | `trust-score: float64`, `min-score: float64` | trust-score >= min-score |
+| `ContainsHateSpeech` | `body: string`, `classifier: Classifier` | AI score > 0.8 |
+| `ContainsSpam` | `body: string`, `classifier: Classifier` | AI score > 0.7 |
+| `ContainsNSFW` | `body: string`, `classifier: Classifier` | AI score > 0.8 |
+| `IsNewsContext` | `channel-type: string` | channel-type is "news" |
+| `IsEducational` | `channel-type: string` | channel-type is "education" |
+| `IsAdultChannel` | `age-gated: bool` (optional) | age-gated is true |
+| `HasMinPosts` | `post-count: int64`, `min-posts: int64` | post-count >= min-posts |
+
+The criteria `classifier`, `min-score` and `min-posts` may instead come as the typed Spec `*ClassifierSpec`, `*TrustScoreSpec` or `*MinPostsSpec` (TANGL 기준 clause or Go `.With`); the rule finds it by type among the InSpecs and it wins over the named input. The numeric inputs accept int64, int or float64.
+
+`Moderator.Review` puts the content into the ctx under the keys `body`, `mediaURLs`, `contentType`, `contentMetadata`, `author` (`*Author`), `channel` (`*Channel`), `metadata`. Bind the inputs to them:
+
+| Input | Path |
+|---|---|
+| `body` | `body` |
+| `verified`, `trust-score`, `post-count` | `author` → `Verified`, `TrustScore`, `PostCount` |
+| `channel-type`, `age-gated` | `channel` → `Type`, `AgeGated` |
+
+```go
+g.Except(moderate.IsTrustedUser).
+    With(toulmin.InSpec{Name: "trust-score", Path: []string{"author", "TrustScore"}}).
+    With(&moderate.TrustScoreSpec{MinScore: 0.9})
+g.Rule(moderate.HasMinPosts).
+    With(toulmin.InSpec{Name: "post-count", Path: []string{"author", "PostCount"}}).
+    With(toulmin.InSpec{Name: "min-posts", Value: int64(10)})
+```
 
 All rules above are registered in `Funcs` (a `toulmin.Registry`, keyed by function name) for TANGL documents.
 

@@ -1,21 +1,22 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what ContainsNSFW: spec(ClassifierSpec)으로 NSFW 감지
+//ff:what ContainsNSFW — rule: 분류기가 입력 body 의 nsfw 점수를 0.8 초과로 내면 +1, 아니면 -1 (근거는 점수)
 package moderate
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// ContainsNSFW checks if the content contains NSFW material.
-// spec is *ClassifierSpec. Returns score as evidence.
-func ContainsNSFW(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	body, _ := ctx.Get("body")
-	if len(specs) == 0 {
-		return false, nil
+// ContainsNSFW is a rule: +1 when the classifier scores the input body above 0.8
+// for "nsfw", -1 otherwise; the evidence is the score. The classifier is a
+// *ClassifierSpec anywhere in specs (TANGL 기준 clause or Go .With); without
+// one it is the input classifier (also accepted as the typed Spec
+// ClassifierSpec). A missing or mistyped input, or a nil classifier, is -1
+// with the error as evidence.
+func ContainsNSFW(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	score, err := classify(ctx, specs, "nsfw")
+	if err != nil {
+		return -1, err
 	}
-	cb := specs[0].(*ClassifierSpec)
-	s, ok := body.(string)
-	if !ok {
-		return false, nil
+	if score <= 0.8 {
+		return -1, score
 	}
-	score := cb.Classifier.Predict(s, "nsfw")
-	return score > 0.8, score
+	return 1, score
 }

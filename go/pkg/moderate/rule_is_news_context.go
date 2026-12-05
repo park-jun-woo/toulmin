@@ -1,15 +1,20 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what IsNewsContext: 뉴스 채널인지 판정
+//ff:what IsNewsContext — rule: 입력 channel-type 이 "news" 이면 +1, 아니면 -1
 package moderate
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsNewsContext returns true if the channel type is "news".
-func IsNewsContext(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	channel, _ := ctx.Get("channel")
-	ch, ok := channel.(*Channel)
-	if !ok {
-		return false, nil
+// IsNewsContext is a rule: +1 when the input channel-type is "news", -1
+// otherwise. A missing or non-string channel-type is -1 with the input error
+// as evidence. With Moderator, bind it to the channel:
+// InSpec{Name: "channel-type", Path: []string{"channel", "Type"}}.
+func IsNewsContext(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	channelType, err := toulmin.Arg[string](ctx, specs, "channel-type")
+	if err != nil {
+		return -1, err
 	}
-	return ch.Type == "news", nil
+	if channelType != "news" {
+		return -1, nil
+	}
+	return 1, nil
 }

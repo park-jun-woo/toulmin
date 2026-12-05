@@ -1,5 +1,5 @@
 //ff:func feature=moderate type=rule control=sequence
-//ff:what TestContainsNSFW_Branches — covers empty specs, non-string body, and non-nsfw branches of ContainsNSFW
+//ff:what TestContainsNSFW_Branches — no classifier, non-string body, and below-threshold score give -1
 package moderate
 
 import (
@@ -9,32 +9,33 @@ import (
 )
 
 func TestContainsNSFW_Branches(t *testing.T) {
-	t.Run("EmptySpecs", func(t *testing.T) {
+	body := toulmin.InSpec{Name: "body", Path: []string{"body"}}
+	t.Run("NoClassifier", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("body", "test")
-		got, _ := ContainsNSFW(ctx, toulmin.Specs{})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := ContainsNSFW(ctx, toulmin.Specs{body})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 
 	t.Run("NonStringBody", func(t *testing.T) {
-		cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"nsfw": 0.9}}}
+		cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"nsfw": 0.95}}}
 		ctx := toulmin.NewContext()
 		ctx.Set("body", 123)
-		got, _ := ContainsNSFW(ctx, toulmin.Specs{cb})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := ContainsNSFW(ctx, toulmin.Specs{body, cb})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 
 	t.Run("BelowThreshold", func(t *testing.T) {
-		cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"nsfw": 0.3}}}
+		cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"nsfw": 0.2}}}
 		ctx := toulmin.NewContext()
 		ctx.Set("body", "test")
-		got, _ := ContainsNSFW(ctx, toulmin.Specs{cb})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, _ := ContainsNSFW(ctx, toulmin.Specs{body, cb})
+		if got != -1 {
+			t.Errorf("got %v, want -1", got)
 		}
 	})
 }

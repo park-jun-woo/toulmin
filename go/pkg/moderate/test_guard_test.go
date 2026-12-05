@@ -50,8 +50,8 @@ func TestGuard(t *testing.T) {
 	t.Run("Block", func(t *testing.T) {
 		cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"hate_speech": 0.95}}}
 		g := toulmin.NewGraph("test:block")
-		verified := g.Rule(IsVerifiedUser)
-		hate := g.Counter(ContainsHateSpeech).With(cb)
+		verified := g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}})
+		hate := g.Counter(ContainsHateSpeech).With(toulmin.InSpec{Name: "body", Path: []string{"body"}}).With(cb)
 		hate.Attacks(verified)
 		mod := NewModerator(g)
 
@@ -70,7 +70,7 @@ func TestGuard(t *testing.T) {
 
 	t.Run("Flag", func(t *testing.T) {
 		g := toulmin.NewGraph("test:flag")
-		g.Rule(IsVerifiedUser).Qualifier(0.6)
+		g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}}).Qualifier(0.6)
 		mod := NewModerator(g)
 
 		extractFn := func(r *http.Request) (*Content, *ContentContext) {
@@ -88,7 +88,7 @@ func TestGuard(t *testing.T) {
 
 	t.Run("Allow", func(t *testing.T) {
 		g := toulmin.NewGraph("test:allow")
-		g.Rule(IsVerifiedUser)
+		g.Rule(IsVerifiedUser).With(toulmin.InSpec{Name: "verified", Path: []string{"author", "Verified"}})
 		mod := NewModerator(g)
 
 		extractFn := func(r *http.Request) (*Content, *ContentContext) {

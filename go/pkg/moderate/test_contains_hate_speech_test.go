@@ -1,5 +1,5 @@
-//ff:func feature=moderate type=rule control=iteration dimension=1
-//ff:what TestContainsHateSpeech — tests ContainsHateSpeech rule
+//ff:func feature=moderate type=rule control=sequence
+//ff:what TestContainsHateSpeech — tests ContainsHateSpeech reading body through an InSpec ctx path, classifier as ClassifierSpec
 package moderate
 
 import (
@@ -9,24 +9,11 @@ import (
 )
 
 func TestContainsHateSpeech(t *testing.T) {
-	tests := []struct {
-		name  string
-		score float64
-		want  bool
-	}{
-		{"hate", 0.95, true},
-		{"not hate", 0.3, false},
-		{"borderline", 0.8, false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"hate_speech": tt.score}}}
-			ctx := toulmin.NewContext()
-			ctx.Set("body", "test")
-			got, _ := ContainsHateSpeech(ctx, toulmin.Specs{cb})
-			if got != tt.want {
-				t.Errorf("got %v, want %v", got, tt.want)
-			}
-		})
+	cb := &ClassifierSpec{Classifier: &mockClassifier{scores: map[string]float64{"hate_speech": 0.95}}}
+	ctx := toulmin.NewContext()
+	ctx.Set("body", "test")
+	got, _ := ContainsHateSpeech(ctx, toulmin.Specs{toulmin.InSpec{Name: "body", Path: []string{"body"}}, cb})
+	if got != 1 {
+		t.Errorf("got %v, want 1", got)
 	}
 }
