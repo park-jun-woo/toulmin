@@ -432,48 +432,12 @@ Domain-specific frameworks built on the core. Pre-built rule functions and wrapp
 | `pkg/price` | Price judgment (coupons, membership) | `Pricer.Evaluate` |
 | `pkg/feature` | Feature flags (rollout, toggle) | `Flags.IsEnabled` |
 | `pkg/moderate` | Content moderation (hate speech, spam) | `Moderator.Review` |
-| `pkg/tangl` | TANGEUL markdown policy language: en/ko codecs, validator, evaluator, Go codegen, effect analysis, saga runtime | `parser.Parse`, `eval.CompileDocument`, `gen.GenerateWithOptions` |
 
 You can use the core without any framework. Writing your own rule functions — like the killer example above — is the most flexible approach.
 
 ## TANGEUL
 
-TANGEUL is a markdown policy language that compiles directly onto the core: no separate runtime, no hand-written glue.
-
-- **Markdown is the executable.** A `tangl:Cases` block — nodes, `don't` attack edges, `do`/`undo`/`run` execution edges — compiles straight to a `toulmin.Graph`. Nothing is hand-transcribed.
-- **Rules declare predicates; Cases bind graph roles.** `tangl:Rules` owns expression or host-function implementations plus `with` and `grounded on`; `tangl:Cases` cites the same name and adds only general/counter/except role, qualifier, and reporting level.
-- **List criteria stay in the document.** `` `domains` means ["a.com", "b.com"] `` creates a built-in exact-membership Spec. File-backed lists use `` `domains` reads `JSON list` from "./domains.json" ``; a consumer loader snapshots the file once relative to the document before eval or generation.
-- **Judgment and execution are separated.** A `Provides`/`Internal` entry either `check`s a case (compiles to `Graph.Evaluate` — pure) or `run`s one (compiles to `Graph.Run` — judgment then `do`/`undo` side effects via `RunOn`).
-- **Saga compensation, built in.** Each `do` arms its paired `undo` on a compensation stack the moment it succeeds; a later failure in the same pass replays the stack LIFO, and unrecoverable failures escalate to a `*tangl.ReviewError` carrying both the cause and the compensation error.
-- **Effect summary, for audit.** `tangl effects` statically lists every `do`/`undo` an endpoint can trigger — without running it.
-- **Attack force, in the surface too.** `` don't `X` when `Y` `` is an attack of force 1; `` `Y` attacks `X` with force 0.5 `` (KO `` `Y` 면 `X` 를 0.5의 세기로 공격한다 ``) compiles to `Y.Attacks(X, 0.5)`. The force is a weight in `[0, 1]` (at most four decimals) carried in `.geul` as the ATTACKS `F_FORCE` slot.
-- **Crisp overrides and levels, in the surface too.** `` `X` supersedes `Y` `` excludes `Y` from the tally while `X` applies (`a_eff > 0`). `` supersede in order: `A` > `B` > `C` `` expands to every earlier→later priority edge. A trailing `, level fail` / `, level review` tags a case's crisp reporting level. All forms round-trip in either locale.
-- **One binary source of truth (TANGEUL).** `tangl encode` absorbs an authored `.md` surface into a compact, locale-independent `.geul` file — exactly one GEUL DOC (GEUL t002, TOULMIN codec) holding the AST and the verbatim prose spans; every other command runs on that stream. `tangl decode` renders it back to a text surface — byte-identically in mode 1, or regenerated into another locale in mode 2.
-- **English or Korean surface, same AST.** `tangl encode` auto-detects en/ko from the document's section headers; `tangl decode --locale ko` renders any `.geul` as a Korean audit surface for non-developer reviewers (see `TANGEUL.ko.md`).
-
-```bash
-go install github.com/park-jun-woo/toulmin/go/cmd/tangl@latest
-
-tangl encode policy.md -o policy.geul   # absorb the .md surface into a .geul stream (locale auto-detected)
-tangl check policy.geul                 # validate + lint
-tangl effects policy.geul pay           # static do/undo summary reachable from endpoint "pay"
-tangl gen policy.geul -o pay_gen.go     # compile the document to Go source
-tangl decode policy.geul                # render the stream back to text (mode-1, byte-identical)
-tangl decode policy.geul --locale ko    # render the same stream as a Korean audit surface (mode-2)
-```
-
-```
-$ tangl encode pkg/tangl/parser/testdata/transfer.md -o transfer.geul
-
-$ tangl check transfer.geul
-ok
-
-$ tangl effects transfer.geul transfer
-do   bank.withdraw        once (can withdraw / balance sufficient)
-undo bank.refund               (can withdraw / balance sufficient)
-do   bank.deposit         once (can deposit / recipient valid)
-do   log.TransferComplete      (can deposit / recipient valid)
-```
+TANGEUL, the markdown policy language that compiles onto this engine (parser, validator, codegen, effect analysis, saga runtime and the `tangl` CLI), lives in its own repository: [github.com/park-jun-woo/tangl](https://github.com/park-jun-woo/tangl).
 
 ## Why toulmin
 

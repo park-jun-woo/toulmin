@@ -1,5 +1,7 @@
 # test/ — TANGEUL v0.3 검증용 예제 문서
 
+> 이 예제가 검증하던 `pkg/tangl`·`pkg/tangeul`·`cmd/tangl`(`internal/tanglcli`)은 별도 저장소 https://github.com/park-jun-woo/tangl로 옮겨졌다. 아래 명령은 그 저장소의 `tangl` CLI로 실행한다(설치는 그 저장소 안내를 따른다).
+
 `pkg/tangl/{ast,parser,validate,effects,gen}` + `cmd/tangl`(`internal/tanglcli`)
 구현을 스펙(`files/TANGL문법v0.3.md`, 읽기 전용)에 없는 새 도메인으로 검증하는
 예제 모음이다. `pkg/tangl/parser/testdata/{americano,access,transfer}.md`의

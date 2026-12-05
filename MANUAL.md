@@ -13,8 +13,8 @@ Toulmin argumentation-based rule engine for Go. Rules are Go functions. Engine b
 | `pkg/price` | Price judgment (DiscountSpec, Pricer) | `pkg/price/README.md` |
 | `pkg/feature` | Feature flags (Flags, rollout, net/http Require/Inject) | `pkg/feature/README.md` |
 | `pkg/moderate` | Content moderation (Classifier, 3-level action) | `pkg/moderate/README.md` |
-| `pkg/tangl` | TANGEUL markdown policy language: runtime, ast, en/ko codecs, validate, eval, effects, gen | see "TANGEUL — Markdown Policy Language" below |
-| `pkg/tangeul` | TANGEUL binary stream: the `.geul` SSOT the CLI operates on (load/save, AST+prose tiling, surface codecs) | `pkg/tangeul/README.md` |
+
+TANGEUL (markdown policy language, `tangl` CLI) lives in its own repository: https://github.com/park-jun-woo/tangl.
 
 ## How to Navigate
 
@@ -231,8 +231,8 @@ TANGEUL judgment expressions (`tangl:Rules`) **auto-generate** these witness Fac
 than have the author hand-build them: the rule compiles to a `(bool, any)` function whose
 evidence is the located/quantified Fact of the leaf where short-circuit evaluation stopped
 (the witness), flowing through the same `TraceEntry.Evidence` channel as a hand-written
-Fact. The reference evaluator (`pkg/tangl/eval`) and the code generator (`pkg/tangl/gen`)
-produce it identically, so the engine sees no difference between an authored and an
+Fact. The reference evaluator and the code generator (both in the tangl repository,
+https://github.com/park-jun-woo/tangl) produce it identically, so the engine sees no difference between an authored and an
 auto-generated Fact.
 
 ### Node Handler (Run)
@@ -365,143 +365,7 @@ Detected at evaluation time via DFS.
 
 ## TANGEUL — Markdown Policy Language
 
-TANGEUL compiles a markdown document straight into a `toulmin` defeats
-graph plus saga-style execution. The old `pkg/tangl` prototype parser/validate
-has been fully replaced by the pipeline below (`pkg/tangl` is now the
-runtime; parsing/validation/codegen live in dedicated subpackages). For the
-full English-language grammar reference — the `do`/`undo`/`once`/`when`/`is`/
-`a`/`rule`/`don't`/`run` keyword surface, cascade timing, and effect
-summaries — see [TANGEUL.en.md](./TANGEUL.en.md).
-
-### Document Shape (7 sections, in order)
-
-| Section | Purpose |
-|---|---|
-| `tangl:Subject` | names the document (`this document is \`name\``) |
-| `tangl:See` | imports (`see \`alias\` from \`pkg/path\``) |
-| `tangl:Definitions` | constants, struct types, inline JSON string-list Specs, and registry-loaded file Specs |
-| `tangl:Rules` | named expression or host predicates; owns `with` criteria and `grounded on` fact contracts |
-| `tangl:Cases` | binds named Rules to general/counter/except graph roles and case-specific qualifier/level; also owns attacks, supersedes, checking, and `do`/`undo`/`run` edges |
-| `tangl:Provides` | external entry points (endpoints) that `run` or `check` cases |
-| `tangl:Internal` | event/tick-driven triggers with no external caller |
-
-### Evaluate/Run Duality
-
-A `Provides` or `Internal` entry either `check`s a case — compiles to
-`Graph.Evaluate` (pure judgment, no side effects) — or `run`s a case —
-compiles to `Graph.Run` (judgment + `RunOn`-driven execution). A `do` edge
-fires when its node prevails (`Activated && verdict > 0`); `once` guards it (`tangl.OnceDone` /
-`tangl.OnceMark`) so a retried tick or request does not repeat the action.
-Its paired `undo` is pushed onto a saga compensation stack
-(`tangl.PushCompensation`) at the moment the `do` succeeds, and is replayed
-LIFO (`tangl.Compensate`) only if a later step in the same pass fails. A
-fully successful pass calls `tangl.CommitCompensation` to discard the stack;
-an unrecoverable failure escalates cause + compensation error together via
-`tangl.Review` as a `*tangl.ReviewError`.
-
-### Effect Summary
-
-`pkg/tangl/effects.Closure` statically walks an endpoint's `run` case graph
-(following `run <case> when <node>` edges in document order) and returns the
-ordered `do`/`undo` actions reachable from it — an audit trail of "what can
-this endpoint actually do" without executing anything. `checking` edges
-(Evaluate-only, no side effects) are excluded from the closure.
-
-### Key API by Package
-
-| Package | Role | Key API |
-|---|---|---|
-| `pkg/tangl` | runtime used by generated code: saga compensation + once guards | `Required(ctx, fields...) error`, `ErrRequired`, `InitCompensation(ctx)`, `PushCompensation(ctx, fn)`, `Compensate(ctx) error`, `CommitCompensation(ctx)`, `OnceDone(ctx, key) bool`, `OnceMark(ctx, key)`, `Review(ctx, cause, comp) error`, `ReviewError{Cause, Compensate}` |
-| `pkg/tangl/ast` | locale-independent AST types | `Document`, `Case`, `Node`, `InlineRule`, `Exec`, `Endpoint`, `Definition`, `Ref`, `Role` |
-| `pkg/tangl/parser` | markdown → AST | `Parse(path string) (*ast.Document, error)`, `ParseSource(src, path string) (*ast.Document, error)` |
-| `pkg/tangeul` | binary SSOT stream: `.geul` load/save + AST/prose tiling | `Load`, `Save`, `EqualIgnoringLine`; en/ko surface codecs implement `doc.Codec` (see `TANGEUL.en.md`, `TANGEUL.ko.md`) |
-| `pkg/tangl/validate` | structural checks + advisories | `Validate(doc *ast.Document) error` (duplicate names, dangling refs, qualifier/force outside `[0, 1]`, undo-without-do, checking/run/attack cycles — collects all violations), `Lint(doc *ast.Document) []string` (warns on unguarded `do` reachable from `tangl:Internal` and on certainty gates outside `(50%, 100%]`) |
-| `pkg/tangl/effects` | static effect-summary analyzer | `Closure(doc *ast.Document, endpoint string) ([]Entry, error)`; `Entry{Kind, Func, Once, Case, Node}` |
-| `pkg/tangl/gen` | AST → Go source | `Generate`, `GenerateWithOptions` — definitions and materialized list Specs, rules, case graphs, endpoints, internal triggers, `gofmt`-ed |
-| `pkg/tangl/materialize` | eagerly snapshots file-backed Definitions | `DefinitionLoaderRegistry`, `DefinitionLoadRequest`, `DefinitionSnapshot`, `Lists` |
-| `pkg/tangl/types` | base field types for `Definitions` | `Valid(typeName string, v any) bool` — text/number/integer/boolean/date/time/currency/quantity/email/url |
-
-### Syntax-directed list Definitions
-
-An inline JSON string array is a built-in list Spec, not a plain constant:
-
-```markdown
-- `blocked domains` means ["spam.example", "mail.example"]
-```
-
-Only JSON `[]string` is accepted. An entry whose first non-space character is `[` is reserved for this form; malformed, numeric, mixed, nested, or trailing JSON is a load error rather than a silent constant downgrade.
-
-A file-backed list names a consumer registry loader and a string path:
-
-```markdown
-- `blocked domains` reads `JSON list` from "./blocked.json"
-```
-
-`CompileDocument` and `GenerateWithOptions` eagerly resolve every file Definition once. Relative paths are resolved against `Document.Path`; missing registry entries and loader/file/parse failures abort compilation or generation. The loader returns a portable string-list snapshot, so eval and generated Go use identical data. Generated code embeds the snapshot and performs no file IO or init-time panic.
-
-### Rule declarations, Case bindings, and priority chains
-
-New documents declare predicate properties in Rules:
-
-```markdown
-## tangl:Rules
-- `blocked` uses `policy`.`IsBlocked` with `blocked domains` grounded on `request`
-
-## tangl:Cases
-- in case of `access`
-  - `blocked` is a counter rule, level fail
-```
-
-Legacy Case-local `using`/`with`/`grounded on` remains readable only when no same-name Rules declaration exists. Repeating those properties in a same-name Case binding is an error.
-
-`` supersede in order: `A` > `B` > `C` `` is the compact form of `A→B`, `A→C`, and `B→C`. A chain requires at least three distinct registered names. Source declarations remain available for codec roundtrip; graph generation emits each same-direction pair once, while cycles remain errors.
-
-### TANGEUL — the binary stream the CLI operates on
-
-Since Phase 007 the `tangl` CLI is **`.geul`-only**: it no longer parses
-`.md` directly. `tangl encode <file.md>` absorbs an authored markdown surface
-into a `.geul` file (the `pkg/tangeul` package — AST + verbatim prose
-spans, locale-independent, the single source of truth; the file is exactly one
-GEUL t002 DOC whose records follow the TOULMIN codec, see
-`pkg/tangeul/README.md` §Binary format), and every other
-subcommand (`check`/`ast`/`effects`/`gen`) loads that `.geul`. The authoring
-locale (en or ko) is auto-detected from the first `## tangl:` section header's
-keyword (English `Subject`/`Cases`/… vs Korean `주제`/`사안`/…) and resolved to
-the matching registered `doc.Codec`; the whole document is one locale. `tangl
-decode` renders a stream back to text — byte-identically (mode 1) or
-regenerated into a target locale (mode 2, `--locale en|ko`), so an EN-authored
-`.geul` can be rendered as a Korean audit surface and vice versa. Because the
-stream does not store authored line numbers, `check`-stage diagnostics
-normalize their `path:line` prefix to `<file>.geul:0`; structural errors
-caught during `encode` (e.g. section order) still carry the original `.md`
-line.
-
-### Example
-
-```
-$ tangl encode pkg/tangl/parser/testdata/transfer.md -o transfer.geul
-
-$ tangl check transfer.geul
-ok
-
-$ tangl effects transfer.geul transfer
-do   bank.withdraw        once (can withdraw / balance sufficient)
-undo bank.refund               (can withdraw / balance sufficient)
-do   bank.deposit         once (can deposit / recipient valid)
-do   log.TransferComplete      (can deposit / recipient valid)
-
-$ tangl gen transfer.geul | head -10
-// Code generated by tangl. DO NOT EDIT.
-
-package transfer
-
-import (
-	bank "bank/core"
-	tangl "github.com/park-jun-woo/toulmin/go/pkg/tangl"
-	log "github.com/park-jun-woo/toulmin/go/pkg/tangl/log"
-	toulmin "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
-)
-```
+TANGEUL (document shape, Evaluate/Run duality, effect summary, `.geul` stream, `tangl` CLI) is maintained in its own repository: https://github.com/park-jun-woo/tangl.
 
 ---
 
@@ -509,14 +373,6 @@ import (
 
 ```bash
 toulmin evaluate                              # run example
-
-tangl encode <file.md> [-o out.geul]       # absorb a .md surface into a .geul stream (locale auto-detected)
-tangl decode <file.geul> [--locale en|ko]  # render a stream back to text (default: mode-1 byte-identical; --locale: mode-2)
-tangl check <file.geul>                     # validate + lint; prints "ok" or errors, lint warnings go to stderr
-tangl ast <file.geul>                       # load and print the AST as indented JSON
-tangl effects <file.geul> <endpoint>        # print the static do/undo effect summary reachable from <endpoint>
-tangl effects <subject>.<endpoint> --dir DIR  # same, resolving <subject> by scanning DIR for a matching .geul (default DIR ".")
-tangl gen <file.geul> [-o out.go]           # generate Go source for <file.geul> (stdout, or -o/--out path)
 ```
 
 ---

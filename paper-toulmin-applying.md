@@ -464,6 +464,8 @@ The core engine requires no separate DSL; rules are functions in each language. 
 
 TANGEUL expression rules and case composition (`checking`) yield only true or false (+1/−1). Graded judgments arise only when a `(float64, any)` host function is used through `uses`, and the reference evaluator `pkg/tangl/eval` is still bool-only. A `checking` that refers to a case in another document is accepted by the parsers and the code generator but cannot yet be stored in `.geul`.
 
+> Note (repository change): the Go implementation of TANGEUL named in this section (`go/pkg/tangl`, `go/pkg/tangeul`, the `tangl` CLI) has since moved to its own repository, https://github.com/park-jun-woo/tangl. The description above is unchanged.
+
 ---
 
 ## 6. Case Study 1: Toulmin Conversion of filefunc's Rules

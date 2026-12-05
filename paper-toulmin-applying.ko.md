@@ -462,6 +462,8 @@ type TraceEntry struct {
 
 TANGEUL의 조건식 규칙과 사안 합성(`checking`)은 참·거짓만 낸다(+1/−1). 등급 판정은 `(float64, any)` 호스트 함수를 `uses`로 쓸 때만 나오며, 참조 평가기 `pkg/tangl/eval`은 아직 bool 전용이다. 다른 문서의 사안을 참조하는 `checking`은 파서와 코드 생성기는 받지만 `.geul`에는 아직 실을 수 없다.
 
+> 주(저장소 변경): 이 절이 가리키는 TANGEUL Go 구현(`go/pkg/tangl`, `go/pkg/tangeul`, `tangl` CLI)은 이후 별도 저장소 https://github.com/park-jun-woo/tangl로 옮겨졌다. 위 서술은 그대로 둔다.
+
 ---
 
 ## 6. 사례 1: filefunc 규칙의 툴민 변환
