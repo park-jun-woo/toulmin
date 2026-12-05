@@ -1,5 +1,21 @@
 # pkg/
 
+## 함수 규격
+
+이 아래 모든 패키지의 rule·do 함수는 이 규격을 따른다. 새 함수도 같다.
+
+| 종류 | 시그니처 | 하는 일 |
+|---|---|---|
+| rule | `func(ctx toulmin.Context, specs toulmin.Specs) (float64, any)` | 판정만 한다. 맥락을 읽기만 하고 쓰지 않는다. 판정값은 [-1, 1](양수 = 성립), 둘째 값은 근거(evidence) |
+| do | `func(ctx toulmin.Context, specs toulmin.Specs) error` | 실행한다. 선언한 출력만 맥락에 쓴다. 실패는 `error`(HTTP 의미가 있으면 `errors.ServiceError`) |
+
+- **입력**: 필수는 `toulmin.Arg[T](ctx, specs, "이름")`, 선택은 `toulmin.OptArg[T]`. 값은 `InSpec{Name, Value}`로 오고, 맥락 참조(`InSpec{Path}`, 값 안 어디든 `toulmin.CtxRef{Path}`)는 읽는 시점에 풀린다.
+- **출력**: `specs.Set(ctx, "이름", v)`. 실제 맥락 경로는 호출하는 쪽의 `OutSpec{Name, Path}`가 정한다.
+- **맥락 키를 하드코딩하지 않는다.** 모든 입출력은 specs로 받는다. 예외는 `response` 패키지 함수가 `"response"`(`response.CtxKey`)에 쓰는 것뿐이다.
+- **등록**: 패키지마다 `var Funcs = toulmin.Registry{"F": {Fn: F, Usage: …}}` 하나(R1·R3). export한 rule·do는 모두 `Funcs`에 있어야 하고, `Funcs`에 있는 것만 TANGL에서 부를 수 있다(R2, `Registry.Check`가 검사).
+- **Usage**: YAML `in:`/`out:`에 이름 → Go 타입. 이름은 소문자 kebab-case(`password-hash`). `in:`에 `"*": any`(`toulmin.WildcardName`) 하나만 두면 아무 입력 이름이나 받는다.
+- **값 반환 함수 `(any, error)`는 쓰지 않는다.** 결과는 do의 출력으로 낸다. rule의 `(bool, any)` 꼴은 레거시 호환으로만 받는다(±1로 바뀜).
+
 ## Core
 
 | Package | Description | Key API |
