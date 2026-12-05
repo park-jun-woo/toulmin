@@ -16,8 +16,9 @@ SSaC DSL의 예약 소스 중 `config.*`는 **입력으로 허용되지 않는�
 주변 환경에서 한 번 읽어야 하는 값"이기 때문이다. 따라서 생성된 함수 본체나
 부팅 훅에서 `config.MustGet("DB_DSN")` 혹은 `os.Getenv` 를 직접 호출한다.
 
-이 패키지는 SSaC `@call` 시퀀스에서 쓰기 위한 게 아니라 **수기로 작성하는 init/
-main 코드**에서 쓰이는 유틸이다. Request/Response 구조체도 없다.
+이 패키지는 TANGL 업무 단계가 아니라 **수기로 작성하는 init/main 코드**에서 쓰이는
+Go 유틸이다. 그래서 rule/do 꼴 함수가 없고, `Funcs`(funcs.go)는 빈
+`toulmin.Registry{}`다 — 환경변수를 TANGL 입력으로 열지 않는다.
 
 ## 공개 API
 
@@ -30,8 +31,8 @@ main 코드**에서 쓰이는 유틸이다. Request/Response 구조체도 없다
 - `Get`: 에러를 반환하지 않는다. 미설정과 빈 문자열을 구분하지 않는다.
 - `MustGet`: 값이 `""`일 때 panic. 복구 가능한 에러가 아니라 부팅 시 Fail-Fast 용도로 설계됐다.
 
-테스트 (`test_*_test.go`)가 네 가지 경로를 모두 확인한다: `Get` 성공/빈 값,
-`MustGet` 성공/panic.
+테스트(`get_test.go`, `must_get_test.go`)가 네 가지 경로를 모두 확인한다: `Get` 성공/빈 값,
+`MustGet` 성공/panic. `funcs_test.go`는 `Funcs.Check(".")`로 등록할 rule/do가 없음을 확인한다.
 
 ## 사용 예시
 
@@ -49,14 +50,5 @@ func main() {
 }
 ```
 
-SSaC 생성 함수 내부에서 직접:
-
-```go
-// 생성 코드 내 @call 이전/이후에 수기로 붙이는 초기화 블록
-apiKey := config.MustGet("STRIPE_API_KEY")
-client := stripe.New(apiKey)
-```
-
-주의: SSaC DSL에서 `config.STRIPE_API_KEY` 같은 입력 참조는 validator가 ERROR로 처리한다.
-설정값이 필요한 시퀀스는 `@call pkg.Func({...})` 호출 전후로 직접 환경 변수를 읽어
-실제 값(또는 클라이언트 객체)으로 치환한 뒤 시퀀스에 넘기는 구조로 작성한다.
+설정값이 필요한 업무는 호스트 코드가 부팅 때 환경 변수를 읽어 실제 값(또는 클라이언트
+객체)을 만들고, 그 값을 ctx나 리터럴 입력으로 업무에 넘긴다.
