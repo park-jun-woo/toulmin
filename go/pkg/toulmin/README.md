@@ -9,9 +9,9 @@ func(ctx Context, specs Specs) (float64, any)
 // ctx = Context interface with Get/Set for per-request facts
 // specs = fixed criteria attached via .With() at declaration
 // returns (v, evidence), v in [-1, +1]: +1 fully applies, 0 half applies, -1 does not apply
-
-func(ctx Context, specs Specs) (bool, any) // legacy, still accepted: true → +1, false → -1
 ```
+
+The old `(bool, any)` form is deprecated and removed in the next cleanup.
 
 **"Does not apply" is −1, not 0. Zero means "half applies".** If you carry bool habits over and
 write `return 0, nil` for "no", the rule stays Active (applicability 0.5), its attackers are
@@ -20,9 +20,6 @@ engine cannot detect this, because 0 is a legal value; you must watch for it you
 
 - NaN or a value outside `[-1, +1]` is a runtime error: `Evaluate`/`Run` return
   `rule "<id>": rule verdict <v> out of range [-1, 1]` (same path as a panicking rule; checked in `safeCall`).
-- The bool signature is wrapped at registration (`toRuleFunc` → `boolRuleFunc`); the rule ID is
-  still taken from the original function. Bool graphs give exactly the same verdicts as before,
-  except where an `Except` attacks (see h-Categoriser).
 - A node is Active when `v > -1`; only `v == -1` skips its attackers (lazy evaluation).
   `TraceEntry.RuleVerdict` records `v`, `TraceEntry.Activated` is `v > -1`.
 
@@ -152,7 +149,7 @@ verdict = 2 × raw − 1                              [-1, 1]
 - Whether an attacker is an exception is read from its node (`Strength == Defeater` or role `except`).
 - `Strict` nodes ignore both rebuttals and exceptions.
 - `Supersedes` excludes its target only while the superseder's `a_eff > 0`: an exception that fully gates the superseder lifts the exclusion; a rebuttal does not.
-- With bool rules and no Except attackers, `a = a_eff = 1`, `F = 1`, and the result is
+- With rules returning only ±1 and no Except attackers, `a = a_eff = 1`, `F = 1`, and the result is
   bit-for-bit the former `raw = q / (1 + Σ raw(attackers))`.
 - `EvalResult.Applicability` reports `a_eff` for each warrant.
 
@@ -213,8 +210,8 @@ as long as each rule function is itself pure/deterministic (a documented precond
 | default_level_for_role.go | Default crisp Level per role (counter→Fail, except→Review, else Unset) |
 | eval_context_effective_level.go | Resolve a node's effective Level (explicit set wins over role default) |
 | is_warrant.go | Check if node is a warrant |
-| to_rule_func.go | Convert any to rule function (float64 as-is, bool wrapped) |
-| bool_rule_func.go | Wrap a bool rule function (true → +1, false → -1) |
+| to_rule_func.go | Convert any to rule function (float64 as-is; deprecated bool wrapped) |
+| bool_rule_func.go | Wrap a deprecated bool rule function (true → +1, false → -1) |
 | attack_force.go | Resolve and validate `Attacks`' optional force |
 | safe_call.go | Panic-safe rule function invocation with verdict range check |
 | safe_call_handler.go | Panic-safe node handler invocation |

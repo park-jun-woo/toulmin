@@ -30,10 +30,10 @@ TANGEUL (markdown policy language, `tangl` CLI) lives in its own repository: htt
 ### Rule
 
 ```go
-func(ctx Context, specs Specs) (bool, any)
+func(ctx Context, specs Specs) (float64, any)
 ```
 
-Returns `(judgment, evidence)`. `ctx` is a Context interface with `Get(key string) (any, bool)` and `Set(key string, value any)`. `specs` receives judgment criteria from graph declaration via `.With()`.
+Returns `(verdict, evidence)`: the verdict is in [-1, 1], `+1` fully applies and `-1` does not apply (not `0`, which means "half applies"). The old `(bool, any)` form is deprecated and removed in the next cleanup. `ctx` is a Context interface with `Get(key string) (any, bool)` and `Set(key string, value any)`. `specs` receives judgment criteria from graph declaration via `.With()`.
 
 ### Spec Interface
 
@@ -101,13 +101,13 @@ verdict(a) = 2 × raw(a) - 1                [-1, 1]
 ## Writing Rules
 
 ```go
-func CheckOneFileOneFunc(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func CheckOneFileOneFunc(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     gf, _ := ctx.Get("file")
     f := gf.(*FileGround)
     if len(f.Funcs) > 1 {
-        return true, &Evidence{Got: len(f.Funcs), Expected: 1}
+        return 1, &Evidence{Got: len(f.Funcs), Expected: 1}
     }
-    return false, nil
+    return -1, nil
 }
 ```
 
@@ -213,12 +213,12 @@ A `TraceEntry` records, per node, *what* was judged and *on what basis*:
 evidence a rule function returns as its second value:
 
 ```go
-func CheckBalance(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func CheckBalance(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     bal, _ := ctx.Get("balance")
     if bal.(int) < 0 {
-        return true, toulmin.Fact{Where: "account.balance", Expected: ">= 0", Actual: bal}
+        return 1, toulmin.Fact{Where: "account.balance", Expected: ">= 0", Actual: bal}
     }
-    return false, nil
+    return -1, nil
 }
 ```
 
@@ -230,7 +230,7 @@ to recover a located, quantified violation. Recovery **per rule ID** needs no ne
 holds as long as each rule function is itself pure/deterministic.
 
 TANGEUL judgment expressions (`tangl:Rules`) **auto-generate** these witness Facts rather
-than have the author hand-build them: the rule compiles to a `(bool, any)` function whose
+than have the author hand-build them: the rule compiles to a `(float64, any)` function (±1) whose
 evidence is the located/quantified Fact of the leaf where short-circuit evaluation stopped
 (the witness), flowing through the same `TraceEntry.Evidence` channel as a hand-written
 Fact. The reference evaluator and the code generator (both in the tangl repository,
@@ -397,7 +397,7 @@ toulmin evaluate                              # run example
 
 | Mistake | Fix |
 |---|---|
-| Rule func wrong signature | `func(ctx Context, specs Specs) (bool, any)` |
+| Rule func wrong signature | `func(ctx Context, specs Specs) (float64, any)` |
 | Chaining calls | Rule/Counter/Except return `*Rule` with builder pattern — spec/qualifier are optional |
 | Attacks without registration | Must Rule/Counter/Except first to get `*Rule` |
 | Verdict 0.0 as allow/deny | 0.0 = undecided — threshold is framework's decision |

@@ -6,16 +6,16 @@ import "testing"
 
 func TestRunComposeCtxFlows(t *testing.T) {
 	subSaw := false
-	subRule := func(ctx Context, specs Specs) (bool, any) {
+	subRule := func(ctx Context, specs Specs) (float64, any) {
 		if v, ok := ctx.Get("token"); ok && v == "abc" {
 			subSaw = true
 		}
-		return true, nil
+		return 1, nil
 	}
 	sub := NewGraph("sub")
 	sub.Rule(subRule)
 
-	active := func(ctx Context, specs Specs) (bool, any) { return true, nil }
+	active := func(ctx Context, specs Specs) (float64, any) { return 1, nil }
 	parent := NewGraph("parent")
 	parent.Rule(active).Run(sub)
 

@@ -2,8 +2,10 @@
 //ff:what blockIP — test helper: counter active when context "ip_blocked" is true
 package toulmin
 
-func blockIP(ctx Context, specs Specs) (bool, any) {
+func blockIP(ctx Context, specs Specs) (float64, any) {
 	v, _ := ctx.Get("ip_blocked")
-	ok, _ := v.(bool)
-	return ok, "ip_blocked"
+	if ok, _ := v.(bool); ok {
+		return 1, "ip_blocked"
+	}
+	return -1, "ip_blocked"
 }

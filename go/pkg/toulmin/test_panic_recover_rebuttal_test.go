@@ -8,7 +8,7 @@ import (
 )
 
 func TestPanicRecoverRebuttal(t *testing.T) {
-	panicRebuttal := func(ctx Context, specs Specs) (bool, any) {
+	panicRebuttal := func(ctx Context, specs Specs) (float64, any) {
 		panic("unexpected")
 	}
 	g := NewGraph("test")

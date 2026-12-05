@@ -4,7 +4,7 @@
   <img src="images/toulmin.webp" alt="toulmin" width="100%">
 </p>
 
-[![version](https://img.shields.io/badge/version-0.13.1-blue)](https://github.com/park-jun-woo/toulmin/releases)
+[![version](https://img.shields.io/badge/version-0.13.2-blue)](https://github.com/park-jun-woo/toulmin/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](https://opensource.org/licenses/MIT)
 
 **Stop nesting if-else. Declare rules, declare relationships.**
@@ -83,9 +83,12 @@ Requirements evolve. Each day: 2 lines added, nothing else changes. Now the same
 
 ```go
 // Monday
-func isAuthenticated(ctx Context, specs Specs) (bool, any) {
+func isAuthenticated(ctx Context, specs Specs) (float64, any) {
     req, _ := ctx.Get("req")
-    return req.(*Req).User != nil, nil
+    if req.(*Req).User != nil {
+        return 1, nil
+    }
+    return -1, nil
 }
 
 // Thursday — 4 levels deep
@@ -183,8 +186,7 @@ const fn: RuleFunc = (ctx, specs) => [number | boolean, unknown]
 def fn(ctx: Context, specs: list[Spec]) -> tuple[float | bool, Any]: ...
 
 // Go
-func fn(ctx Context, specs Specs) (float64, any) // graded: v in [-1, +1]
-func fn(ctx Context, specs Specs) (bool, any)    // still accepted: true → +1, false → -1
+func fn(ctx Context, specs Specs) (float64, any) // v in [-1, +1]; the (bool, any) form is deprecated, removed in the next cleanup
 
 // C
 bool rc_rule_func(...);     /* register with rc_graph_rule / _counter / _except */
@@ -278,7 +280,7 @@ func fn(ctx Context, specs Specs) (float64, any) // v in [-1, +1]
 **"Does not apply" is −1, not 0. Zero means "half applies".** A rule written with bool habits that returns `0, nil` for "no" does not switch off: it stays Active with applicability 0.5, its attackers are evaluated, and it still weighs into the graph. The verdict silently comes out wrong, and **the engine cannot detect this — 0 is a legal value, so you must watch for it yourself.** Return `-1` when the rule does not apply.
 
 - `v` must be in `[-1, +1]`. NaN or anything outside the range is an error: `Evaluate`/`Run` stop and return `rule "<id>": rule verdict <v> out of range [-1, 1]`, the same path as a panicking rule.
-- The old `func(Context, Specs) (bool, any)` signature still works unchanged: `true` → `+1`, `false` → `-1`, and bool graphs produce exactly the same verdicts as before (except where an `Except` attacks — see below).
+- The old Go `(bool, any)` rule signature is deprecated and removed in the next cleanup; write `(float64, any)` and return `1` / `-1`.
 - A node is Active when `v > -1`. Only `v == -1` skips evaluating its attackers (lazy evaluation).
 - `TraceEntry.RuleVerdict` records the rule's own `v`; `TraceEntry.Activated` is kept as `v > -1`.
 

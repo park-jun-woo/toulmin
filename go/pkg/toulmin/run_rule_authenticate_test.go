@@ -2,8 +2,10 @@
 //ff:what authenticate — test helper: warrant active when context "authenticated" is true
 package toulmin
 
-func authenticate(ctx Context, specs Specs) (bool, any) {
+func authenticate(ctx Context, specs Specs) (float64, any) {
 	v, _ := ctx.Get("authenticated")
-	ok, _ := v.(bool)
-	return ok, "authenticated"
+	if ok, _ := v.(bool); ok {
+		return 1, "authenticated"
+	}
+	return -1, "authenticated"
 }

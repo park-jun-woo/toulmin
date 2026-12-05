@@ -175,7 +175,7 @@ In a context c (`ctx`), a rule function returns a rule verdict `v_x = f_x(c, σ_
 
 The applicability of node x is `a(x) = (v_x + 1) / 2 ∈ [0, 1]`. If `v_x > -1`, we say x **applies** (`TraceEntry.Activated`).
 
-Legacy bool rule functions are still accepted: true becomes `v = +1`, false becomes `v = -1`. It matters that "does not apply" is −1, not 0. A rule that returns 0 stays in the computation with applicability 0.5, and since 0 is a legal value the engine cannot detect this mistake.
+A binary rule returns `+1` or `-1` (the old Go `(bool, any)` form is deprecated and removed in the next cleanup). It matters that "does not apply" is −1, not 0. A rule that returns 0 stays in the computation with applicability 0.5, and since 0 is a legal value the engine cannot detect this mistake.
 
 ### 4.3 Verdict Computation
 
@@ -196,13 +196,13 @@ verdict(x) = 2 · raw(x) − 1                                    ∈ [-1, 1]
 
 An attacker y that does not apply has `verdict(y) = -1`, so its contribution `(verdict(y) + 1) / 2` is 0. Since `q_x` and `a_eff(x)` lie in [0, 1] and `S(x) ≥ 0`, we have `raw(x) ∈ [0, 1]` and `verdict(x) ∈ [-1, 1]`. The effective applicability `a_eff` of each warrant is reported as `EvalResult.Applicability`.
 
-**Relation to the h-Categoriser.** If every rule is bool (v ∈ {−1, +1}), there are no exception attacks, and every force is 1, then for an applying node x
+**Relation to the h-Categoriser.** If every rule verdict is ±1 (v ∈ {−1, +1}), there are no exception attacks, and every force is 1, then for an applying node x
 
 ```
 raw(x) = q_x / (1 + Σ_{y ∈ Att(x), v_y = +1} raw(y))
 ```
 
-that is, the weighted h-Categoriser [3] on the subgraph of applying nodes, with qualifiers as weights. A repository test (`graph_evaluate_bool_compat_test.go`) confirms that in this case both a bool rule graph and a graded rule graph returning ±1 produce values bit-for-bit equal to the pre-v0.9.0 formula `raw = q / (1 + Σ raw(attackers))`.
+that is, the weighted h-Categoriser [3] on the subgraph of applying nodes, with qualifiers as weights. A repository test (`graph_evaluate_bool_compat_test.go`) confirms that in this case a rule graph returning ±1 produces values bit-for-bit equal to the pre-v0.9.0 formula `raw = q / (1 + Σ raw(attackers))`.
 
 ### 4.4 Rebuttals, Exceptions, and Attack Force
 
@@ -274,7 +274,6 @@ All rules (general rules, rebuttals, exceptions) share the same signature. In Go
 
 ```go
 func(ctx toulmin.Context, specs toulmin.Specs) (float64, any) // rule verdict v ∈ [-1, 1], evidence
-func(ctx toulmin.Context, specs toulmin.Specs) (bool, any)    // legacy signature: true → +1, false → -1
 ```
 
 The first parameter, `ctx`, is a `Context` interface with `Get(key string) (any, bool)` and `Set(key string, value any)`; the second, `specs`, carries the rule's judgment criteria as runtime values. The second return value is domain-specific evidence (e.g., the location of a violation and the expected value); the engine does not interpret it and passes it to results and trace. An optional convention type `Fact{Where, Expected, Actual}` holds location, expected value, and actual value.
@@ -287,25 +286,25 @@ The first parameter, `ctx`, is a `Context` interface with `Get(key string) (any,
 | Example | Number of functions in a file, user's role | Threshold for allowed functions, role name |
 
 ```go
-// Binary rule: written with the bool signature.
-func CheckOneFileOneFunc(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+// Binary rule: returns +1 or -1.
+func CheckOneFileOneFunc(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     gf, _ := ctx.Get("file")
     f := gf.(*FileGround)
     if len(f.Funcs) > 1 {
-        return true, &Evidence{Got: len(f.Funcs), Expected: 1}
+        return 1, &Evidence{Got: len(f.Funcs), Expected: 1}
     }
-    return false, nil
+    return -1, nil
 }
 
 // Rule that uses its spec as the judgment criterion
-func CheckLineCount(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func CheckLineCount(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     gf, _ := ctx.Get("file")
     f := gf.(*FileGround)
     limit := specs[0].(*LineLimit)
     if f.Lines > limit.Max {
-        return true, &Evidence{Got: f.Lines, Limit: limit.Max}
+        return 1, &Evidence{Got: f.Lines, Limit: limit.Max}
     }
-    return false, nil
+    return -1, nil
 }
 
 // Graded rule: maps a classifier score p ∈ [0, 1] to the rule verdict v = 2p − 1.
@@ -462,7 +461,7 @@ The core engine requires no separate DSL; rules are functions in each language. 
 - **Exclusion.** `` `X` supersedes `Y` `` is a supersede edge, and `` supersede in order: `A` > `B` > `C` `` expands to every earlier→later pair (A→B, A→C, B→C).
 - **The source of truth is `.geul`.** `tangl encode` absorbs an authored `.md` surface into a locale-independent `.geul` file, that is, one GEUL document following the TOULMIN codec [21]. The file holds both the AST and the authored source bytes, and the attack force is carried in the `F_FORCE` slot of the ATTACKS record. Checking, effect analysis, and code generation run on this stream, and `tangl decode` either restores the source byte for byte (mode 1) or regenerates an English or Korean surface from the AST (mode 2). The English and Korean surfaces parse to the same AST.
 
-TANGEUL expression rules and case composition (`checking`) yield only true or false (+1/−1). Graded judgments arise only when a `(float64, any)` host function is used through `uses`, and the reference evaluator `pkg/tangl/eval` is still bool-only. A `checking` that refers to a case in another document is accepted by the parsers and the code generator but cannot yet be stored in `.geul`.
+TANGEUL expression rules and case composition (`checking`) yield only true or false (+1/−1). Graded judgments arise only when a `(float64, any)` host function is used through `uses`; the reference evaluator passes such a verdict through unchanged. A `checking` that refers to a case in another document is accepted by the parsers and the code generator but cannot yet be stored in `.geul`.
 
 > Note (repository change): the Go implementation of TANGEUL named in this section (`go/pkg/tangl`, `go/pkg/tangeul`, the `tangl` CLI) has since moved to its own repository, https://github.com/park-jun-woo/tangl. The description above is unchanged.
 
@@ -527,24 +526,27 @@ allow if {
 
 ### 7.3 Toulmin Design
 
-These are binary judgments, so they use the bool signature (§5.1).
+These are binary judgments, so they return +1 or -1 (§5.1).
 
 ```go
 // OWASP API Security Top 10 (2023) API2: Broken Authentication
-func AuthEndpointRequiresClaims(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func AuthEndpointRequiresClaims(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     ep, _ := ctx.Get("endpoint")
     g := ep.(*EndpointGround)
     if g.Security.Contains("bearerAuth") && !g.PolicyRule.References("claims") {
-        return true, &Evidence{Endpoint: g.Path, Missing: "claims reference"}
+        return 1, &Evidence{Endpoint: g.Path, Missing: "claims reference"}
     }
-    return false, nil
+    return -1, nil
 }
 
 // Public API endpoints do not require authentication by design
-func PublicEndpointException(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func PublicEndpointException(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     ep, _ := ctx.Get("endpoint")
     g := ep.(*EndpointGround)
-    return g.Annotation.Contains("x-public"), nil
+    if g.Annotation.Contains("x-public") {
+        return 1, nil
+    }
+    return -1, nil
 }
 
 // Graph definition

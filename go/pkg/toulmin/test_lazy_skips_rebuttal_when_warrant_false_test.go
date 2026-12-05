@@ -8,10 +8,10 @@ import (
 
 func TestLazySkipsRebuttalWhenWarrantFalse(t *testing.T) {
 	rebuttalCalled := false
-	falseWarrant := func(ctx Context, specs Specs) (bool, any) { return false, nil }
-	trackedRebuttal := func(ctx Context, specs Specs) (bool, any) {
+	falseWarrant := func(ctx Context, specs Specs) (float64, any) { return -1, nil }
+	trackedRebuttal := func(ctx Context, specs Specs) (float64, any) {
 		rebuttalCalled = true
-		return true, nil
+		return 1, nil
 	}
 	g := NewGraph("test")
 	w := g.Rule(falseWarrant)

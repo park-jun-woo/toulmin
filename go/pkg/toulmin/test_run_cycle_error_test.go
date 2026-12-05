@@ -5,8 +5,8 @@ package toulmin
 import "testing"
 
 func TestRunCycleError(t *testing.T) {
-	cycleA := func(ctx Context, specs Specs) (bool, any) { return true, nil }
-	cycleB := func(ctx Context, specs Specs) (bool, any) { return true, nil }
+	cycleA := func(ctx Context, specs Specs) (float64, any) { return 1, nil }
+	cycleB := func(ctx Context, specs Specs) (float64, any) { return 1, nil }
 	g := NewGraph("cycle")
 	a := g.Rule(cycleA)
 	b := g.Counter(cycleB)

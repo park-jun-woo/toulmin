@@ -2,4 +2,4 @@
 //ff:what lvlExcept — test helper: always-active except rule for Level integration
 package toulmin
 
-func lvlExcept(ctx Context, specs Specs) (bool, any) { return true, nil }
+func lvlExcept(ctx Context, specs Specs) (float64, any) { return 1, nil }

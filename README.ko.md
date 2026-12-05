@@ -4,7 +4,7 @@
   <img src="images/toulmin.webp" alt="toulmin" width="100%">
 </p>
 
-[![version](https://img.shields.io/badge/version-0.13.1-blue)](https://github.com/park-jun-woo/toulmin/releases)
+[![version](https://img.shields.io/badge/version-0.13.2-blue)](https://github.com/park-jun-woo/toulmin/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](https://opensource.org/licenses/MIT)
 
 **if-else를 그만 중첩하라. 규칙을 선언하고, 관계를 선언하라.**
@@ -69,9 +69,12 @@ results, _ := g.Evaluate(ctx)
 
 ```go
 // 월요일
-func isAuthenticated(ctx Context, specs Specs) (bool, any) {
+func isAuthenticated(ctx Context, specs Specs) (float64, any) {
     req, _ := ctx.Get("req")
-    return req.(*Req).User != nil, nil
+    if req.(*Req).User != nil {
+        return 1, nil
+    }
+    return -1, nil
 }
 
 // 목요일 — 4단계 중첩
@@ -108,8 +111,7 @@ const fn: RuleFunc = (ctx, specs) => [number | boolean, unknown]
 def fn(ctx: Context, specs: list[Spec]) -> tuple[float | bool, Any]: ...
 
 // Go
-func fn(ctx Context, specs Specs) (float64, any) // 등급 판정: v ∈ [-1, +1]
-func fn(ctx Context, specs Specs) (bool, any)    // 그대로 허용: true → +1, false → -1
+func fn(ctx Context, specs Specs) (float64, any) // v ∈ [-1, +1]. (bool, any) 꼴은 deprecated, 다음 정리 때 제거
 
 // C
 bool rc_rule_func(...);     /* rc_graph_rule / _counter / _except로 등록 */
@@ -205,7 +207,7 @@ func fn(ctx Context, specs Specs) (float64, any) // v ∈ [-1, +1]
 **해당 없음은 0이 아니라 −1이다. 0은 '반쯤 해당'이다.** bool에 익숙한 대로 "아니오"를 `return 0, nil`로 쓰면 규칙이 꺼지지 않는다. 적용도 0.5로 Active인 채 남고, 공격자도 평가되고, 그래프에 계속 반영된다. 판정이 조용히 틀어지며, **엔진은 이를 검출하지 못한다 — 0은 합법적인 값이므로 사용자가 알아서 조심해야 한다.** 해당하지 않으면 `-1`을 반환한다.
 
 - `v`는 `[-1, +1]` 안이어야 한다. NaN이나 범위를 벗어난 값은 오류다. `Evaluate`/`Run`이 멈추고 `rule "<id>": rule verdict <v> out of range [-1, 1]`를 반환한다(규칙 panic과 같은 경로).
-- 옛 `func(Context, Specs) (bool, any)` 시그니처도 그대로 쓴다. `true` → `+1`, `false` → `-1`이고, bool 그래프의 판정값은 이전과 정확히 같다(`Except`가 공격하는 경우만 다르다 — 아래).
+- 옛 Go `(bool, any)` 규칙 시그니처는 deprecated이며 다음 정리 때 제거한다. `(float64, any)`로 쓰고 `1`·`-1`을 돌려준다.
 - `v > -1`이면 Active다. `v == -1`일 때만 공격자 평가를 건너뛴다(지연 평가).
 - `TraceEntry.RuleVerdict`에 규칙 자체의 `v`가 남는다. `TraceEntry.Activated`는 `v > -1`로 유지된다.
 

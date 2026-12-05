@@ -8,8 +8,8 @@ import (
 )
 
 func TestDefeatWithSpec(t *testing.T) {
-	isIPInList := func(ctx Context, specs Specs) (bool, any) { return true, nil }
-	isAuth := func(ctx Context, specs Specs) (bool, any) { return true, nil }
+	isIPInList := func(ctx Context, specs Specs) (float64, any) { return 1, nil }
+	isAuth := func(ctx Context, specs Specs) (float64, any) { return 1, nil }
 	g := NewGraph("test")
 	auth := g.Rule(isAuth)
 	blocked := g.Counter(isIPInList).With(&testSpec{Value: "blocklist"})

@@ -2,4 +2,4 @@
 //ff:what WarrantA — test helper: always-active warrant rule
 package toulmin
 
-func WarrantA(ctx Context, specs Specs) (bool, any) { return true, nil }
+func WarrantA(ctx Context, specs Specs) (float64, any) { return 1, nil }

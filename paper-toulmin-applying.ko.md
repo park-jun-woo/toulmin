@@ -175,7 +175,7 @@ A와 P는 각각 순환이 없어야 한다. 엔진은 평가 시작 때 두 간
 
 노드 x의 적용도는 `a(x) = (v_x + 1) / 2 ∈ [0, 1]`이다. `v_x > -1`이면 x가 **적용된다**고 한다(`TraceEntry.Activated`).
 
-옛 bool 규칙 함수도 그대로 받는다. 참은 `v = +1`, 거짓은 `v = -1`로 바뀐다. "해당 없음"은 0이 아니라 -1이라는 점이 중요하다. 0을 돌려주는 규칙은 적용도 0.5로 계산에 남으며, 0은 합법적인 값이므로 엔진은 이 실수를 검출할 수 없다.
+이진 규칙은 `+1` 또는 `-1`을 돌려준다(옛 Go `(bool, any)` 꼴은 deprecated이며 다음 정리 때 제거한다). "해당 없음"은 0이 아니라 -1이라는 점이 중요하다. 0을 돌려주는 규칙은 적용도 0.5로 계산에 남으며, 0은 합법적인 값이므로 엔진은 이 실수를 검출할 수 없다.
 
 ### 4.3 판정값 계산
 
@@ -196,13 +196,13 @@ verdict(x) = 2 · raw(x) − 1                                    ∈ [-1, 1]
 
 적용되지 않는 공격자 y는 `verdict(y) = -1`이므로 기여 `(verdict(y) + 1) / 2`가 0이다. `q_x`, `a_eff(x)`가 [0, 1]에 있고 `S(x) ≥ 0`이므로 `raw(x) ∈ [0, 1]`, `verdict(x) ∈ [-1, 1]`이다. 각 warrant의 유효 적용도 `a_eff`는 `EvalResult.Applicability`로 보고된다.
 
-**h-Categoriser와의 관계.** 모든 규칙이 bool(v ∈ {−1, +1})이고, 예외 공격이 없고, 모든 세기가 1이면 적용된 노드 x에 대해
+**h-Categoriser와의 관계.** 모든 규칙의 판정값이 ±1(v ∈ {−1, +1})이고, 예외 공격이 없고, 모든 세기가 1이면 적용된 노드 x에 대해
 
 ```
 raw(x) = q_x / (1 + Σ_{y ∈ Att(x), v_y = +1} raw(y))
 ```
 
-이다. 곧 적용된 노드만으로 이루어진 부분 그래프 위의 가중 h-Categoriser[3]이며, 가중치는 qualifier다. 저장소의 테스트(`graph_evaluate_bool_compat_test.go`)는 이 경우 bool 규칙 그래프와 ±1을 돌려주는 등급 규칙 그래프가 모두 v0.9.0 이전의 식 `raw = q / (1 + Σ raw(attackers))`와 비트 단위로 같은 값을 냄을 확인한다.
+이다. 곧 적용된 노드만으로 이루어진 부분 그래프 위의 가중 h-Categoriser[3]이며, 가중치는 qualifier다. 저장소의 테스트(`graph_evaluate_bool_compat_test.go`)는 이 경우 ±1을 돌려주는 규칙 그래프가 v0.9.0 이전의 식 `raw = q / (1 + Σ raw(attackers))`와 비트 단위로 같은 값을 냄을 확인한다.
 
 ### 4.4 반박과 예외, 공격 세기
 
@@ -274,7 +274,6 @@ Excluded(x)  ⇔  ∃ y : (y, x) ∈ P  그리고  a_eff(y) > 0
 
 ```go
 func(ctx toulmin.Context, specs toulmin.Specs) (float64, any) // 규칙값 v ∈ [-1, 1], 증거
-func(ctx toulmin.Context, specs toulmin.Specs) (bool, any)    // 옛 시그니처: 참 → +1, 거짓 → -1
 ```
 
 이다. 첫 매개변수 `ctx`는 `Get(key string) (any, bool)`과 `Set(key string, value any)`를 가진 `Context` 인터페이스이고, 둘째 매개변수 `specs`는 규칙의 판정 기준을 런타임 값으로 전달한다. 둘째 반환값은 도메인 특화 증거(예: 위반 위치와 기대값)이며, 엔진은 이를 해석하지 않고 결과와 trace로 넘긴다. 위치·기대값·실제값을 담는 선택적 관례 타입 `Fact{Where, Expected, Actual}`도 있다.
@@ -287,25 +286,25 @@ func(ctx toulmin.Context, specs toulmin.Specs) (bool, any)    // 옛 시그니�
 | 예시 | 파일의 함수 개수, 사용자의 역할 | 허용 함수 개수의 임계값, 역할 이름 |
 
 ```go
-// 이진 규칙: bool 시그니처로 쓴다.
-func CheckOneFileOneFunc(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+// 이진 규칙: +1 또는 -1을 돌려준다.
+func CheckOneFileOneFunc(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     gf, _ := ctx.Get("file")
     f := gf.(*FileGround)
     if len(f.Funcs) > 1 {
-        return true, &Evidence{Got: len(f.Funcs), Expected: 1}
+        return 1, &Evidence{Got: len(f.Funcs), Expected: 1}
     }
-    return false, nil
+    return -1, nil
 }
 
 // spec을 판정 기준으로 쓰는 규칙
-func CheckLineCount(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func CheckLineCount(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     gf, _ := ctx.Get("file")
     f := gf.(*FileGround)
     limit := specs[0].(*LineLimit)
     if f.Lines > limit.Max {
-        return true, &Evidence{Got: f.Lines, Limit: limit.Max}
+        return 1, &Evidence{Got: f.Lines, Limit: limit.Max}
     }
-    return false, nil
+    return -1, nil
 }
 
 // 등급 규칙: 분류기 점수 p ∈ [0, 1]을 규칙값 v = 2p − 1로 옮긴다.
@@ -460,7 +459,7 @@ type TraceEntry struct {
 - **배제.** `` `X` supersedes `Y` ``는 배제 간선이고, `` supersede in order: `A` > `B` > `C` ``는 앞→뒤의 모든 쌍(A→B, A→C, B→C)으로 펼쳐진다.
 - **원본은 `.geul`.** `tangl encode`는 저작한 `.md` 표면을 로케일에 독립인 `.geul` 파일, 곧 TOULMIN 코덱을 따르는 GEUL 문서 하나[21]로 흡수한다. 이 파일은 AST와 저작한 원문 바이트를 함께 담으며, 공격 세기는 ATTACKS 레코드의 `F_FORCE` 슬롯에 실린다. 검사·효과 분석·코드 생성은 이 스트림 위에서 돌고, `tangl decode`는 원문을 바이트 그대로 되살리거나(모드 1) AST에서 영어·한국어 표면을 다시 만든다(모드 2). 영어와 한국어 표면은 같은 AST로 파싱된다.
 
-TANGEUL의 조건식 규칙과 사안 합성(`checking`)은 참·거짓만 낸다(+1/−1). 등급 판정은 `(float64, any)` 호스트 함수를 `uses`로 쓸 때만 나오며, 참조 평가기 `pkg/tangl/eval`은 아직 bool 전용이다. 다른 문서의 사안을 참조하는 `checking`은 파서와 코드 생성기는 받지만 `.geul`에는 아직 실을 수 없다.
+TANGEUL의 조건식 규칙과 사안 합성(`checking`)은 참·거짓만 낸다(+1/−1). 등급 판정은 `(float64, any)` 호스트 함수를 `uses`로 쓸 때만 나오며, 참조 평가기는 그 판정값을 그대로 넘긴다. 다른 문서의 사안을 참조하는 `checking`은 파서와 코드 생성기는 받지만 `.geul`에는 아직 실을 수 없다.
 
 > 주(저장소 변경): 이 절이 가리키는 TANGEUL Go 구현(`go/pkg/tangl`, `go/pkg/tangeul`, `tangl` CLI)은 이후 별도 저장소 https://github.com/park-jun-woo/tangl로 옮겨졌다. 위 서술은 그대로 둔다.
 
@@ -525,24 +524,27 @@ allow if {
 
 ### 7.3 툴민 설계
 
-이진 판정 규칙이므로 bool 시그니처로 쓴다(§5.1).
+이진 판정 규칙이므로 +1 또는 -1을 돌려준다(§5.1).
 
 ```go
 // OWASP API Security Top 10 (2023) API2: Broken Authentication
-func AuthEndpointRequiresClaims(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func AuthEndpointRequiresClaims(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     ep, _ := ctx.Get("endpoint")
     g := ep.(*EndpointGround)
     if g.Security.Contains("bearerAuth") && !g.PolicyRule.References("claims") {
-        return true, &Evidence{Endpoint: g.Path, Missing: "claims reference"}
+        return 1, &Evidence{Endpoint: g.Path, Missing: "claims reference"}
     }
-    return false, nil
+    return -1, nil
 }
 
 // 공개 API endpoint는 설계상 인증이 필요 없다
-func PublicEndpointException(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
+func PublicEndpointException(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
     ep, _ := ctx.Get("endpoint")
     g := ep.(*EndpointGround)
-    return g.Annotation.Contains("x-public"), nil
+    if g.Annotation.Contains("x-public") {
+        return 1, nil
+    }
+    return -1, nil
 }
 
 // 그래프 정의

@@ -2,8 +2,10 @@
 //ff:what exemptInternalIP — test helper: except active when context "ip_internal" is true
 package toulmin
 
-func exemptInternalIP(ctx Context, specs Specs) (bool, any) {
+func exemptInternalIP(ctx Context, specs Specs) (float64, any) {
 	v, _ := ctx.Get("ip_internal")
-	ok, _ := v.(bool)
-	return ok, "ip_internal"
+	if ok, _ := v.(bool); ok {
+		return 1, "ip_internal"
+	}
+	return -1, "ip_internal"
 }

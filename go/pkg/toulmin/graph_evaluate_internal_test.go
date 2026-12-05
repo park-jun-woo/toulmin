@@ -28,7 +28,7 @@ func TestGraphEvaluateInternal(t *testing.T) {
 		{"WarrantsOnlyAndInactiveSkipped", func(t *testing.T) {
 			g := NewGraph("w")
 			w := g.Rule(ok)
-			g.Rule(func(ctx Context, specs Specs) (bool, any) { return false, nil }) // inactive warrant (bool rule)
+			g.Rule(func(ctx Context, specs Specs) (float64, any) { return -1, nil }) // inactive warrant (bool rule)
 			g.Counter(off).Attacks(w)
 			res, ec, err := g.evaluate(NewContext(), EvalOption{Trace: true}, false)
 			if err != nil || ec == nil {

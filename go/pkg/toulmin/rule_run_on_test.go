@@ -5,7 +5,7 @@ package toulmin
 import "testing"
 
 func TestRuleRunOn(t *testing.T) {
-	f := func(ctx Context, specs Specs) (bool, any) { return true, nil }
+	f := func(ctx Context, specs Specs) (float64, any) { return 1, nil }
 	h := func(self TraceEntry, tr Trace) error { return nil }
 
 	g := NewGraph("test")
