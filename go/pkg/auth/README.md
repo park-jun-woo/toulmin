@@ -24,7 +24,7 @@
 | Logout | do | `refresh-token: string` (선택) | `success: bool` | 기본 store에서 refresh token 폐기. idempotent — 이미 폐기·만료·미존재도 성공, 토큰이 없거나 빈 문자열이면 no-op 성공. store 미설정·store 오류는 멈춘다. `@error 500` |
 | RefreshRotate | do | `refresh-token: string`, `detect-reuse-logout-all: bool` (선택) | `access-token: string`, `refresh-token: string`, `expires-at: time.Time` | 1회용 회전: 검증 → `Consume` → 새 access+refresh 서명 → `Create`. 재사용이면 `ErrRefreshTokenReused`; `detect-reuse-logout-all`이 참이면 같은 claims의 활성 token을 모두 폐기한 뒤 멈춘다. `expires-at`은 새 refresh token의 만료. `@error 401` |
 
-`claims`는 JSON 태그를 단 구조체나 맵 등 JSON 객체로 마샬되는 값이면 된다. 객체가 아닌 값은 오류다. 서명 비밀은 매 호출 `os.Getenv(Config.SecretEnv)`에서 읽는다(비밀 교체에 재설정 불필요). `SecretEnv` 미설정, 빈 비밀, TTL ≤ 0은 오류다. 검증은 HS256만 받아 alg 혼동·`alg=none` 공격을 막는다.
+`claims`는 JSON 태그를 단 구조체나 맵 등 JSON 객체로 마샬되는 값이면 된다. 객체가 아닌 값은 오류다. 서명 비밀은 매 호출 `os.Getenv(Config.SecretEnv)`에서 읽는다(비밀 교체에 재설정 불필요). `SecretEnv` 미설정, 빈 비밀, TTL ≤ 0은 오류다. 검증은 HS256만 받아 alg 혼동·`alg=none` 공격을 막는다. 서명하는 모든 토큰에는 `exp`와 함께 무작위 `jti`(16바이트 hex)가 들어가 같은 claims·같은 초에 발급해도 토큰이 다르다(refresh store 행이 겹치지 않는다).
 
 ## Go API
 

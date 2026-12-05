@@ -1,5 +1,5 @@
 //ff:func feature=auth type=util control=sequence
-//ff:what TestSignToken — claims+exp 로 HS256 서명, 비밀·TTL·claims 오류는 각각 오류
+//ff:what TestSignToken — claims+exp+jti 로 HS256 서명, 같은 claims 라도 토큰이 다름, 비밀·TTL·claims 오류는 각각 오류
 package auth
 
 import (
@@ -22,6 +22,12 @@ func TestSignToken(t *testing.T) {
 	claims, err := parseToken(tok)
 	if err != nil || claims["user_id"] != 5.0 || int64(claims["exp"].(float64)) != exp.Unix() {
 		t.Fatalf("parse back: %v, %v", claims, err)
+	}
+	if jti, _ := claims["jti"].(string); len(jti) != 32 {
+		t.Fatalf("jti %v", claims["jti"])
+	}
+	if tok2, _, _ := signToken(cfg, time.Minute, "AccessTTL", sampleClaim{UserID: 5}); tok2 == tok {
+		t.Fatal("same claims in the same second must still give different tokens")
 	}
 
 	if _, _, err := signToken(Config{}, time.Minute, "AccessTTL", nil); err == nil {
