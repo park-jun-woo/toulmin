@@ -1,16 +1,21 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what IsLegacyBrowser: 레거시 브라우저인지 판정
+//ff:what IsLegacyBrowser — rule: 입력 legacy-browser 가 true 면 +1, 아니면 -1
 package feature
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsLegacyBrowser returns true if the user has the "legacy_browser" attribute.
-func IsLegacyBrowser(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	attributes, _ := ctx.Get("attributes")
-	attrs, ok := attributes.(map[string]any)
-	if !ok {
-		return false, nil
+// IsLegacyBrowser is a rule: +1 when the input legacy-browser is true, -1
+// otherwise. legacy-browser is optional — missing counts as false (evidence
+// nil); a non-bool value is -1 with the input error as evidence. Flags wires
+// it to the user's attributes:
+// InSpec{Name: "legacy-browser", Path: []string{"attributes", "legacy_browser"}}.
+func IsLegacyBrowser(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	legacy, err := toulmin.OptArg[bool](ctx, specs, "legacy-browser")
+	if err != nil {
+		return -1, err
 	}
-	legacy, _ := attrs["legacy_browser"].(bool)
-	return legacy, nil
+	if !legacy {
+		return -1, nil
+	}
+	return 1, nil
 }

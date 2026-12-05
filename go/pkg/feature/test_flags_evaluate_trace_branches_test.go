@@ -64,7 +64,7 @@ func TestFlags_EvaluateTrace_Branches(t *testing.T) {
 		flags := NewFlags()
 
 		g := toulmin.NewGraph("feature:dark-mode-off")
-		g.Rule(IsBetaUser)
+		g.Rule(IsBetaUser).With(toulmin.InSpec{Name: "beta", Path: []string{"attributes", "beta"}})
 		flags.Register("dark-mode-off", g)
 
 		ctx := &UserContext{Attributes: map[string]any{"beta": false}}

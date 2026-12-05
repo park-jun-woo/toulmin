@@ -1,19 +1,33 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what HasAttribute: spec(AttributeSpec)으로 지정된 속성 키/값 쌍이 일치하는지 판정
+//ff:what HasAttribute — rule: 입력 attributes 의 기준 키 값이 기준 값(AttributeSpec 또는 입력 key·value)과 같으면 +1, 아니면 -1
 package feature
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// HasAttribute checks if the user has the attribute key=value specified by spec.
-func HasAttribute(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	attributes, _ := ctx.Get("attributes")
-	if len(specs) == 0 {
-		return false, nil
+// HasAttribute is a rule: +1 when attributes[key] == value, -1 otherwise.
+// key and value come from an *AttributeSpec anywhere in specs (TANGL 기준
+// clause or Go .With); without one they are the inputs key and value (also
+// accepted as the typed Spec AttributeSpec). A missing or mistyped input is
+// -1 with the input error as evidence.
+func HasAttribute(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	attrs, err := toulmin.Arg[map[string]any](ctx, specs, "attributes")
+	if err != nil {
+		return -1, err
 	}
-	ab := specs[0].(*AttributeSpec)
-	attrs, ok := attributes.(map[string]any)
-	if !ok {
-		return false, nil
+	var key string
+	var value any
+	if as, ok := specOf[*AttributeSpec](specs); ok {
+		key, value = as.Key, as.Value
+	} else {
+		if key, err = toulmin.Arg[string](ctx, specs, "key"); err != nil {
+			return -1, err
+		}
+		if value, err = toulmin.Arg[any](ctx, specs, "value"); err != nil {
+			return -1, err
+		}
 	}
-	return attrs[ab.Key] == ab.Value, nil
+	if attrs[key] != value {
+		return -1, nil
+	}
+	return 1, nil
 }

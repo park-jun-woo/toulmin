@@ -13,10 +13,14 @@ import "github.com/park-jun-woo/toulmin/go/pkg/feature"
 ## Quick Start
 
 ```go
+attr := func(name, key string) toulmin.InSpec {
+    return toulmin.InSpec{Name: name, Path: []string{"attributes", key}}
+}
+
 g := toulmin.NewGraph("feature:dark-mode")
-beta := g.Rule(feature.IsBetaUser)
-legacy := g.Counter(feature.IsLegacyBrowser)
-internal := g.Except(feature.IsInternalStaff)
+beta := g.Rule(feature.IsBetaUser).With(attr("beta", "beta"))
+legacy := g.Counter(feature.IsLegacyBrowser).With(attr("legacy-browser", "legacy_browser"))
+internal := g.Except(feature.IsInternalStaff).With(attr("internal", "internal"))
 legacy.Attacks(beta)
 internal.Attacks(legacy)
 
@@ -30,14 +34,32 @@ active, _ := flags.List(uctx)
 
 ## Rules
 
-| Rule | Spec | Description |
+Every rule has the signature `func(toulmin.Context, toulmin.Specs) (float64, any)`: +1 when it holds, -1 otherwise; the evidence is nil or the input error. Rules read named inputs (`toulmin.InSpec`), not fixed ctx keys — the caller binds each input to a ctx path or a literal.
+
+| Rule | Inputs (`in:`) | +1 when |
 |---|---|---|
-| `IsBetaUser` | nil | Attributes["beta"] is true |
-| `IsInternalStaff` | nil | Attributes["internal"] is true |
-| `IsRegion` | *RegionSpec | User region matches spec.Region |
-| `HasAttribute` | *AttributeSpec | Attributes[spec.Key] == spec.Value |
-| `IsLegacyBrowser` | nil | Attributes["legacy_browser"] is true |
-| `IsUserInPercentage` | *PercentageSpec | Deterministic hash rollout (spec.Percentage, e.g. 0.3 = 30%) |
+| `IsBetaUser` | `beta: bool` (optional) | beta is true |
+| `IsInternalStaff` | `internal: bool` (optional) | internal is true |
+| `IsLegacyBrowser` | `legacy-browser: bool` (optional) | legacy-browser is true |
+| `IsRegion` | `user-region: string`, `region: string` | user-region == region |
+| `HasAttribute` | `attributes: map[string]any`, `key: string`, `value: any` | attributes[key] == value |
+| `IsUserInPercentage` | `user-id: string`, `percentage: float64` | deterministic hash of user-id < percentage (e.g. 0.3 = 30%) |
+
+The criteria `region`, `key`/`value` and `percentage` may instead come as the typed Spec `*RegionSpec`, `*AttributeSpec` or `*PercentageSpec` (TANGL 기준 clause or Go `.With`); the rule finds it by type among the InSpecs and it wins over the named input. `percentage` accepts float64 or int64.
+
+`Flags` puts the user context into the ctx under the keys `featureName`, `user`, `id`, `region`, `attributes`. Bind the inputs to them:
+
+```go
+g.Rule(feature.IsRegion).
+    With(toulmin.InSpec{Name: "user-region", Path: []string{"region"}}).
+    With(&feature.RegionSpec{Region: "KR"})
+g.Rule(feature.IsUserInPercentage).
+    With(toulmin.InSpec{Name: "user-id", Path: []string{"id"}}).
+    With(toulmin.InSpec{Name: "percentage", Value: 0.3})
+g.Rule(feature.HasAttribute).
+    With(toulmin.InSpec{Name: "attributes", Path: []string{"attributes"}}).
+    With(&feature.AttributeSpec{Key: "plan", Value: "pro"})
+```
 
 All rules above are registered in `Funcs` (a `toulmin.Registry`, keyed by function name) for TANGL documents.
 

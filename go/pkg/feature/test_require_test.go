@@ -14,7 +14,7 @@ func TestRequire(t *testing.T) {
 	t.Run("Enabled", func(t *testing.T) {
 		flags := NewFlags()
 		g := toulmin.NewGraph("feature:dark-mode")
-		g.Rule(IsBetaUser)
+		g.Rule(IsBetaUser).With(toulmin.InSpec{Name: "beta", Path: []string{"attributes", "beta"}})
 		flags.Register("dark-mode", g)
 
 		ctxFn := func(r *http.Request) *UserContext {
@@ -43,7 +43,7 @@ func TestRequire(t *testing.T) {
 	t.Run("Disabled", func(t *testing.T) {
 		flags := NewFlags()
 		g := toulmin.NewGraph("feature:dark-mode")
-		g.Rule(IsBetaUser)
+		g.Rule(IsBetaUser).With(toulmin.InSpec{Name: "beta", Path: []string{"attributes", "beta"}})
 		flags.Register("dark-mode", g)
 
 		ctxFn := func(r *http.Request) *UserContext {

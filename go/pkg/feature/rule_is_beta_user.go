@@ -1,16 +1,20 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what IsBetaUser: 베타 사용자인지 판정
+//ff:what IsBetaUser — rule: 입력 beta 가 true 면 +1, 아니면 -1
 package feature
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsBetaUser returns true if the user has the "beta" attribute set to true.
-func IsBetaUser(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	attributes, _ := ctx.Get("attributes")
-	attrs, ok := attributes.(map[string]any)
-	if !ok {
-		return false, nil
+// IsBetaUser is a rule: +1 when the input beta is true, -1 otherwise. beta is
+// optional — missing counts as false (evidence nil); a non-bool value is -1
+// with the input error as evidence. Flags wires it to the user's attributes:
+// InSpec{Name: "beta", Path: []string{"attributes", "beta"}}.
+func IsBetaUser(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	beta, err := toulmin.OptArg[bool](ctx, specs, "beta")
+	if err != nil {
+		return -1, err
 	}
-	beta, _ := attrs["beta"].(bool)
-	return beta, nil
+	if !beta {
+		return -1, nil
+	}
+	return 1, nil
 }

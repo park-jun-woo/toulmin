@@ -13,7 +13,7 @@ import (
 func TestInject(t *testing.T) {
 	flags := NewFlags()
 	g := toulmin.NewGraph("feature:dark-mode")
-	g.Rule(IsBetaUser)
+	g.Rule(IsBetaUser).With(toulmin.InSpec{Name: "beta", Path: []string{"attributes", "beta"}})
 	flags.Register("dark-mode", g)
 
 	ctxFn := func(r *http.Request) *UserContext {

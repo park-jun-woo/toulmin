@@ -1,20 +1,29 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what IsUserInPercentage: spec(PercentageSpec)으로 지정된 비율 내에 사용자가 포함되는지 판정
+//ff:what IsUserInPercentage — rule: 입력 user-id 의 결정론적 해시가 기준 비율(PercentageSpec 또는 입력 percentage) 안이면 +1, 아니면 -1
 package feature
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsUserInPercentage checks if the user falls within the rollout percentage.
-// Uses deterministic hash, not rand.
-func IsUserInPercentage(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	id, _ := ctx.Get("id")
-	if len(specs) == 0 {
-		return false, nil
+// IsUserInPercentage is a rule: +1 when the deterministic hash of the input
+// user-id falls below the rollout percentage (0.0–1.0), -1 otherwise. Uses
+// hashPercentage, not rand. The percentage comes from a *PercentageSpec
+// anywhere in specs (TANGL 기준 clause or Go .With); without one it is the
+// input percentage (float64 or int64; also accepted as the typed Spec
+// PercentageSpec). A missing or mistyped input is -1 with the input error as
+// evidence.
+func IsUserInPercentage(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	id, err := toulmin.Arg[string](ctx, specs, "user-id")
+	if err != nil {
+		return -1, err
 	}
-	pb := specs[0].(*PercentageSpec)
-	s, ok := id.(string)
-	if !ok {
-		return false, nil
+	var pct float64
+	if ps, ok := specOf[*PercentageSpec](specs); ok {
+		pct = ps.Percentage
+	} else if pct, err = argNum(ctx, specs, "percentage"); err != nil {
+		return -1, err
 	}
-	return hashPercentage(s) < pb.Percentage, nil
+	if hashPercentage(id) >= pct {
+		return -1, nil
+	}
+	return 1, nil
 }

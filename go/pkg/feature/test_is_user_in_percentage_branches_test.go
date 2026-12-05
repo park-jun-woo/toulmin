@@ -1,5 +1,5 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what TestIsUserInPercentage_Branches — covers empty specs and non-string id branches of IsUserInPercentage
+//ff:what TestIsUserInPercentage_Branches — no criterion and non-string id give -1 with evidence
 package feature
 
 import (
@@ -9,21 +9,22 @@ import (
 )
 
 func TestIsUserInPercentage_Branches(t *testing.T) {
-	t.Run("EmptySpecs", func(t *testing.T) {
+	id := toulmin.InSpec{Name: "user-id", Path: []string{"id"}}
+	t.Run("NoCriterion", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("id", "user-123")
-		got, _ := IsUserInPercentage(ctx, toulmin.Specs{})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := IsUserInPercentage(ctx, toulmin.Specs{id})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 
 	t.Run("NonStringID", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("id", 123)
-		got, _ := IsUserInPercentage(ctx, toulmin.Specs{&PercentageSpec{Percentage: 1.0}})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := IsUserInPercentage(ctx, toulmin.Specs{id, &PercentageSpec{Percentage: 1.0}})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 }

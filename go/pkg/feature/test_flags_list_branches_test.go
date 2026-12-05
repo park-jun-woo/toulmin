@@ -34,11 +34,11 @@ func TestFlags_List_Branches(t *testing.T) {
 		flags := NewFlags()
 
 		g1 := toulmin.NewGraph("feature:a")
-		g1.Rule(IsBetaUser)
+		g1.Rule(IsBetaUser).With(toulmin.InSpec{Name: "beta", Path: []string{"attributes", "beta"}})
 		flags.Register("a", g1)
 
 		g2 := toulmin.NewGraph("feature:b")
-		g2.Rule(IsRegion).With(&RegionSpec{Region: "KR"})
+		g2.Rule(IsRegion).With(toulmin.InSpec{Name: "user-region", Path: []string{"region"}}).With(&RegionSpec{Region: "KR"})
 		flags.Register("b", g2)
 
 		ctx := &UserContext{

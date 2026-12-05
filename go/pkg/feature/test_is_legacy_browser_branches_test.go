@@ -1,5 +1,5 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what TestIsLegacyBrowser_NonMapAttributes — covers non-map attributes branch of IsLegacyBrowser
+//ff:what TestIsLegacyBrowser_NonMapAttributes — non-map attributes and a non-bool attribute give -1
 package feature
 
 import (
@@ -9,10 +9,14 @@ import (
 )
 
 func TestIsLegacyBrowser_NonMapAttributes(t *testing.T) {
+	specs := toulmin.Specs{toulmin.InSpec{Name: "legacy-browser", Path: []string{"attributes", "legacy_browser"}}}
 	ctx := toulmin.NewContext()
 	ctx.Set("attributes", "not-a-map")
-	got, _ := IsLegacyBrowser(ctx, nil)
-	if got != false {
-		t.Errorf("got %v, want false", got)
+	if got, ev := IsLegacyBrowser(ctx, specs); got != -1 || ev != nil {
+		t.Errorf("non-map: got %v, %v, want -1, nil", got, ev)
+	}
+	ctx.Set("attributes", map[string]any{"legacy_browser": "yes"})
+	if got, ev := IsLegacyBrowser(ctx, specs); got != -1 || ev == nil {
+		t.Errorf("non-bool: got %v, %v, want -1 with error", got, ev)
 	}
 }

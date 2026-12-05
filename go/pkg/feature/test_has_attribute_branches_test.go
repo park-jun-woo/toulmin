@@ -1,5 +1,5 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what TestHasAttribute_Branches — covers empty specs and non-map attributes branches of HasAttribute
+//ff:what TestHasAttribute_Branches — no criterion and non-map attributes give -1 with evidence
 package feature
 
 import (
@@ -9,21 +9,22 @@ import (
 )
 
 func TestHasAttribute_Branches(t *testing.T) {
-	t.Run("EmptySpecs", func(t *testing.T) {
+	attrs := toulmin.InSpec{Name: "attributes", Path: []string{"attributes"}}
+	t.Run("NoCriterion", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("attributes", map[string]any{"plan": "pro"})
-		got, _ := HasAttribute(ctx, toulmin.Specs{})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := HasAttribute(ctx, toulmin.Specs{attrs})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 
 	t.Run("NonMapAttributes", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("attributes", "not-a-map")
-		got, _ := HasAttribute(ctx, toulmin.Specs{&AttributeSpec{Key: "plan", Value: "pro"}})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := HasAttribute(ctx, toulmin.Specs{attrs, &AttributeSpec{Key: "plan", Value: "pro"}})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 }

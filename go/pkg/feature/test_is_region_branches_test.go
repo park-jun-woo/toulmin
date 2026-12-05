@@ -1,5 +1,5 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what TestIsRegion_Branches — covers empty specs and non-string region branches of IsRegion
+//ff:what TestIsRegion_Branches — no criterion and non-string region give -1 with evidence
 package feature
 
 import (
@@ -9,21 +9,22 @@ import (
 )
 
 func TestIsRegion_Branches(t *testing.T) {
-	t.Run("EmptySpecs", func(t *testing.T) {
+	user := toulmin.InSpec{Name: "user-region", Path: []string{"region"}}
+	t.Run("NoCriterion", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("region", "KR")
-		got, _ := IsRegion(ctx, toulmin.Specs{})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := IsRegion(ctx, toulmin.Specs{user})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 
 	t.Run("NonStringRegion", func(t *testing.T) {
 		ctx := toulmin.NewContext()
 		ctx.Set("region", 123)
-		got, _ := IsRegion(ctx, toulmin.Specs{&RegionSpec{Region: "KR"}})
-		if got != false {
-			t.Errorf("got %v, want false", got)
+		got, ev := IsRegion(ctx, toulmin.Specs{user, &RegionSpec{Region: "KR"}})
+		if got != -1 || ev == nil {
+			t.Errorf("got %v, %v, want -1 with error", got, ev)
 		}
 	})
 }

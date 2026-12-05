@@ -12,9 +12,9 @@ func TestFlags_IsEnabled_LegacyDefeat(t *testing.T) {
 	flags := NewFlags()
 
 	g := toulmin.NewGraph("feature:dark-mode")
-	beta := g.Rule(IsBetaUser)
-	legacy := g.Counter(IsLegacyBrowser)
-	internal := g.Except(IsInternalStaff)
+	beta := g.Rule(IsBetaUser).With(toulmin.InSpec{Name: "beta", Path: []string{"attributes", "beta"}})
+	legacy := g.Counter(IsLegacyBrowser).With(toulmin.InSpec{Name: "legacy-browser", Path: []string{"attributes", "legacy_browser"}})
+	internal := g.Except(IsInternalStaff).With(toulmin.InSpec{Name: "internal", Path: []string{"attributes", "internal"}})
 	legacy.Attacks(beta)
 	internal.Attacks(legacy)
 	flags.Register("dark-mode", g)

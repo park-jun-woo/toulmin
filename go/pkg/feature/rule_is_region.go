@@ -1,19 +1,27 @@
 //ff:func feature=feature type=rule control=sequence
-//ff:what IsRegion: spec(RegionSpec)으로 지정된 지역인지 판정
+//ff:what IsRegion — rule: 입력 user-region 이 기준 지역(RegionSpec 또는 입력 region)과 같으면 +1, 아니면 -1
 package feature
 
 import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 
-// IsRegion checks if the user's region matches spec.Region.
-func IsRegion(ctx toulmin.Context, specs toulmin.Specs) (bool, any) {
-	region, _ := ctx.Get("region")
-	if len(specs) == 0 {
-		return false, nil
+// IsRegion is a rule: +1 when the input user-region equals the target
+// region, -1 otherwise. The target region comes from a *RegionSpec anywhere
+// in specs (TANGL 기준 clause or Go .With); without one it is the input
+// region (also accepted as the typed Spec RegionSpec). A missing or
+// mistyped input is -1 with the input error as evidence.
+func IsRegion(ctx toulmin.Context, specs toulmin.Specs) (float64, any) {
+	userRegion, err := toulmin.Arg[string](ctx, specs, "user-region")
+	if err != nil {
+		return -1, err
 	}
-	rb := specs[0].(*RegionSpec)
-	r, ok := region.(string)
-	if !ok {
-		return false, nil
+	var region string
+	if rs, ok := specOf[*RegionSpec](specs); ok {
+		region = rs.Region
+	} else if region, err = toulmin.Arg[string](ctx, specs, "region"); err != nil {
+		return -1, err
 	}
-	return r == rb.Region, nil
+	if userRegion != region {
+		return -1, nil
+	}
+	return 1, nil
 }
