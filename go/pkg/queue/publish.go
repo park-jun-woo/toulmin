@@ -1,0 +1,61 @@
+//ff:func feature=queue type=util control=sequence
+//ff:what Publish — do: payload 를 JSON 으로 직렬화해 토픽에 발행한다 (활성 Backend 에 위임)
+package queue
+
+import (
+	"encoding/json"
+
+	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
+)
+
+// Publish is the publish do. It serializes payload to JSON and hands it to
+// the active Backend with the delivery options. The Go context passed to the
+// backend (and to memory handlers) is toulmin.GoContext(ctx).
+//
+// Inputs:
+//   - topic (string, required)
+//   - payload (any, required) — json-marshalled
+//   - delay (int64, optional) — delivery delay in seconds; memory ignores it
+//   - priority (string, optional) — "high", "normal" (default), "low";
+//     memory ignores it
+//
+// Errors: ErrNotInitialized before Init or SetBackend; missing or mistyped
+// input; JSON marshal failure; the backend's error (for memory, the first
+// failing handler's error). Publishing to a topic without subscribers is not
+// an error.
+func Publish(ctx toulmin.Context, specs toulmin.Specs) error {
+	mu.RLock()
+	if !inited {
+		mu.RUnlock()
+		return ErrNotInitialized
+	}
+	b := backend
+	mu.RUnlock()
+
+	topic, err := toulmin.Arg[string](ctx, specs, "topic")
+	if err != nil {
+		return err
+	}
+	payload, err := toulmin.Arg[any](ctx, specs, "payload")
+	if err != nil {
+		return err
+	}
+	delay, err := toulmin.OptArg[int64](ctx, specs, "delay")
+	if err != nil {
+		return err
+	}
+	priority, err := toulmin.OptArg[string](ctx, specs, "priority")
+	if err != nil {
+		return err
+	}
+	opts := []PublishOption{WithDelay(int(delay))}
+	if priority != "" {
+		opts = append(opts, WithPriority(priority))
+	}
+
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	return b.Publish(toulmin.GoContext(ctx), topic, data, applyPublishOpts(opts))
+}
