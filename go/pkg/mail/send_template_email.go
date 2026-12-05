@@ -17,10 +17,12 @@ import (
 // @description Go 템플릿으로 HTML 이메일을 발송한다
 
 // SendTemplateEmail is a do: it parses template-name as an html/template
-// source, executes it with nil data and sends the result as an HTML email.
+// source, executes it with the optional data input (nil when absent) and
+// sends the result as an HTML email.
 // The SMTP server comes from the environment (SMTP_HOST, SMTP_PORT,
 // SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM). Inputs: to, subject,
-// template-name. It has no outputs; a missing or mistyped input, a template
+// template-name, and optional data (any value, passed to the template as
+// dot). It has no outputs; a missing or mistyped required input, a template
 // error or an SMTP failure is returned as an error.
 func SendTemplateEmail(ctx toulmin.Context, specs toulmin.Specs) error {
 	to, err := toulmin.Arg[string](ctx, specs, "to")
@@ -35,6 +37,7 @@ func SendTemplateEmail(ctx toulmin.Context, specs toulmin.Specs) error {
 	if err != nil {
 		return err
 	}
+	data, _ := specs.Get(ctx, "data") // optional; absent → nil, any type accepted
 	host := os.Getenv("SMTP_HOST")
 	port, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
 	from := os.Getenv("SMTP_FROM")
@@ -44,7 +47,7 @@ func SendTemplateEmail(ctx toulmin.Context, specs toulmin.Specs) error {
 		return err
 	}
 	var body bytes.Buffer
-	if err := tmpl.Execute(&body, nil); err != nil {
+	if err := tmpl.Execute(&body, data); err != nil {
 		return err
 	}
 	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=\"UTF-8\"\r\n\r\n%s",

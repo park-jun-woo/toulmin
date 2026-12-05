@@ -32,7 +32,8 @@ TANGL 업무가 do로 부르는 `SendEmail`(plain text)과 `SendTemplateEmail`(H
 |---|---|---|
 | to | string | 수신자 주소 |
 | subject | string | 제목 |
-| template-name | string | `html/template` 소스 문자열. nil 데이터로 실행한다 |
+| template-name | string | `html/template` 소스 문자열 |
+| data | any | 템플릿에 넘길 데이터(선택, 템플릿 안에서 `.`). 없으면 nil로 실행한다 |
 
 SMTP 설정은 환경변수 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
 `SMTP_FROM`에서 읽는다. 템플릿 파싱/실행 실패도 error다.
@@ -55,6 +56,7 @@ err := mail.SendEmail(ctx, toulmin.Specs{
 err = mail.SendTemplateEmail(ctx, toulmin.Specs{
     toulmin.InSpec{Name: "to", Value: "recipient@example.com"},
     toulmin.InSpec{Name: "subject", Value: "HTML Mail"},
-    toulmin.InSpec{Name: "template-name", Value: "<h1>Hello</h1>"},
+    toulmin.InSpec{Name: "template-name", Value: "<h1>Hello {{.name}}</h1>"},
+    toulmin.InSpec{Name: "data", Value: map[string]any{"name": "Kim"}},
 })
 ```

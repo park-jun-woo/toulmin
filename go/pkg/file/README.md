@@ -13,10 +13,19 @@ TANGL 문서는 `Funcs`에 등록된 do `Upload`·`Download`·`Delete`를 부른
 | 이름 | in | out | 설명 |
 |---|---|---|---|
 | `Upload` | `key: string`, `body: string` | `key: string` | `body`를 `key`에 저장하고 `key`를 그대로 내보낸다 |
-| `Download` | `key: string` | `body: string` | `key`의 내용을 문자열로 내보낸다. 원본 `@error 404`: 파일/객체가 없으면 백엔드 오류를 그대로 돌려준다 |
+| `Download` | `key: string` | `body: string` | `key`의 내용을 문자열로 내보낸다. 원본 `@error 404`: 파일/객체가 없으면 404 `*errors.ServiceError`(아래)를 돌려준다 |
 | `Delete` | `key: string` | — | `key`를 지운다 |
 
-오류: 입력이 없거나 타입이 틀리면 오류. 백엔드 실패(디렉터리 생성, S3 PutObject/GetObject/DeleteObject 실패, 읽기 실패)는 그대로 전파. out 경로가 잘못되면 `specs.Set`의 오류.
+오류: 입력이 없거나 타입이 틀리면 오류. `Init` 전에(또는 `Init(nil)` 뒤에) 부르면 panic 대신 오류 `"file: model not configured (call file.Init first)"`. 백엔드 실패(디렉터리 생성, S3 PutObject/GetObject/DeleteObject 실패, 읽기 실패)는 그대로 전파. out 경로가 잘못되면 `specs.Set`의 오류.
+
+`Download`의 "없음": 백엔드가 파일/객체가 없다고 알리면(로컬 `errors.Is(err, fs.ErrNotExist)`, S3 `*types.NoSuchKey` 또는 HTTP 404 응답 오류 — S3 `GetObject`는 없는 키에 404를 준다) `pkg/errors`의 `Wrap(404, "not_found", "file not found", err)`로 감싸 돌려준다. 원래 오류는 `Cause`로 남아 `errors.Is`/`errors.As`로 닿는다. 다른 오류는 그대로다.
+
+```go
+var se *errors.ServiceError // github.com/park-jun-woo/toulmin/go/pkg/errors
+if err := file.Download(ctx, specs); stderrors.As(err, &se) && se.Status == 404 {
+    // 없음
+}
+```
 
 ## 모델/인터페이스 (Go API)
 

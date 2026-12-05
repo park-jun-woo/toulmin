@@ -1,5 +1,5 @@
 //ff:func feature=cache type=util control=sequence
-//ff:what TestGet — writes the stored value to out value; missing key input and model errors fail
+//ff:what TestGet — writes the stored value to out value; missing key input and model errors fail; before Init it is an error
 package cache
 
 import (
@@ -29,5 +29,9 @@ func TestGet(t *testing.T) {
 	Init(errModel{})
 	if err := Get(ctx, toulmin.Specs{key, out}); err == nil {
 		t.Fatal("expected model error")
+	}
+	Init(nil)
+	if err := Get(ctx, toulmin.Specs{key, out}); err == nil {
+		t.Fatal("before Init: want error")
 	}
 }

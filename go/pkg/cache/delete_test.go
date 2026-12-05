@@ -1,5 +1,5 @@
 //ff:func feature=cache type=util control=sequence
-//ff:what TestDelete — removes the key from the model; a missing key input is an error
+//ff:what TestDelete — removes the key from the model; a missing key input is an error; before Init it is an error
 package cache
 
 import (
@@ -23,5 +23,9 @@ func TestDelete(t *testing.T) {
 	}
 	if err := Delete(ctx, toulmin.Specs{}); err == nil {
 		t.Fatal("expected missing key error")
+	}
+	Init(nil)
+	if err := Delete(ctx, toulmin.Specs{toulmin.InSpec{Name: "key", Value: "k"}}); err == nil {
+		t.Fatal("before Init: want error")
 	}
 }

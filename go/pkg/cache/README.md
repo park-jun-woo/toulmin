@@ -31,7 +31,8 @@ TTL 기반 키-값 캐시 — 성능을 위한 휘발성 데이터 저장.
 | `Delete` | `key: string` | — | 키 제거. 없어도 성공 |
 
 꼴은 모두 `func(ctx toulmin.Context, specs toulmin.Specs) error`. 입력이 없거나 타입이
-틀리면, 또는 모델이 실패하면 error를 돌려주어 업무가 멈춘다. Go `context.Context`는
+틀리면, 또는 모델이 실패하면 error를 돌려주어 업무가 멈춘다. `Init` 전에(또는 `Init(nil)` 뒤에)
+부르면 panic 대신 error `"cache: model not configured (call cache.Init first)"`를 돌려준다. Go `context.Context`는
 `toulmin.GoContext(ctx)`로 모델에 넘긴다. `Funcs`(funcs.go)가 세 함수를 등록한다.
 
 ## 사용 예시

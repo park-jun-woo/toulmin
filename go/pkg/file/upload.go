@@ -11,6 +11,7 @@ import (
 // Upload is the file-upload do (@func upload): it stores body under key in
 // the FileModel set by Init and writes key to the "key" output. A missing
 // input or a storage failure is returned as an error.
+// Calling it before Init (no model configured) returns an error.
 func Upload(ctx toulmin.Context, specs toulmin.Specs) error {
 	key, err := toulmin.Arg[string](ctx, specs, "key")
 	if err != nil {
@@ -20,7 +21,11 @@ func Upload(ctx toulmin.Context, specs toulmin.Specs) error {
 	if err != nil {
 		return err
 	}
-	if err := defaultModel.Upload(toulmin.GoContext(ctx), key, strings.NewReader(body)); err != nil {
+	model, err := requireModel()
+	if err != nil {
+		return err
+	}
+	if err := model.Upload(toulmin.GoContext(ctx), key, strings.NewReader(body)); err != nil {
 		return err
 	}
 	return specs.Set(ctx, "key", key)

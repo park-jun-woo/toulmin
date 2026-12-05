@@ -1,14 +1,16 @@
 //ff:func feature=file type=util control=sequence
-//ff:what TestDownload — outputs the stored body; input, storage, read and output errors pass through
+//ff:what TestDownload — outputs the stored body; missing file (local, S3) is a 404 ServiceError; other errors pass through; before Init it is an error
 package file
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
 
+	toulminerrors "github.com/park-jun-woo/toulmin/go/pkg/errors"
 	"github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 )
 
@@ -29,8 +31,10 @@ func TestDownload(t *testing.T) {
 	if err := Download(ctx, toulmin.Specs{}); err == nil {
 		t.Fatal("missing key: want error")
 	}
-	if err := Download(ctx, toulmin.Specs{toulmin.InSpec{Name: "key", Value: "missing.txt"}}); err == nil {
-		t.Fatal("missing file: want error")
+	missing := toulmin.Specs{toulmin.InSpec{Name: "key", Value: "missing.txt"}}
+	var se *toulminerrors.ServiceError
+	if err := Download(ctx, missing); !errors.As(err, &se) || se.Status != 404 {
+		t.Fatalf("missing local file: want 404 ServiceError, got %v", err)
 	}
 	if err := Download(ctx, toulmin.Specs{key, toulmin.OutSpec{Name: "body"}}); err == nil {
 		t.Fatal("bad out path: want error")
@@ -41,7 +45,18 @@ func TestDownload(t *testing.T) {
 	}))
 	defer short.Close()
 	Init(NewS3File(newTestS3Client(short.URL), "bkt"))
+	if err := Download(ctx, toulmin.Specs{key}); err == nil || errors.As(err, &se) {
+		t.Fatalf("truncated body: want plain error, got %v", err)
+	}
+	notFound := httptest.NewServer(http.NotFoundHandler())
+	defer notFound.Close()
+	Init(NewS3File(newTestS3Client(notFound.URL), "bkt"))
+	se = nil
+	if err := Download(ctx, missing); !errors.As(err, &se) || se.Status != 404 {
+		t.Fatalf("missing S3 object: want 404 ServiceError, got %v", err)
+	}
+	Init(nil)
 	if err := Download(ctx, toulmin.Specs{key}); err == nil {
-		t.Fatal("truncated body: want error")
+		t.Fatal("before Init: want error")
 	}
 }

@@ -15,6 +15,7 @@ import (
 // for ttl seconds. The model JSON-encodes the value. Inputs: key, value
 // (string), ttl (int64 seconds). A missing or mistyped input, or a model
 // failure, is returned as an error.
+// Calling it before Init (no model configured) returns an error.
 func Set(ctx toulmin.Context, specs toulmin.Specs) error {
 	key, err := toulmin.Arg[string](ctx, specs, "key")
 	if err != nil {
@@ -28,5 +29,9 @@ func Set(ctx toulmin.Context, specs toulmin.Specs) error {
 	if err != nil {
 		return err
 	}
-	return defaultModel.Set(toulmin.GoContext(ctx), key, value, time.Duration(ttl)*time.Second)
+	model, err := requireModel()
+	if err != nil {
+		return err
+	}
+	return model.Set(toulmin.GoContext(ctx), key, value, time.Duration(ttl)*time.Second)
 }

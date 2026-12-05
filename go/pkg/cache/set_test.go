@@ -1,5 +1,5 @@
 //ff:func feature=cache type=util control=iteration dimension=1
-//ff:what TestSet — stores key/value with ttl seconds; each missing input is an error
+//ff:what TestSet — stores key/value with ttl seconds; each missing input is an error; before Init it is an error
 package cache
 
 import (
@@ -25,5 +25,9 @@ func TestSet(t *testing.T) {
 		if err := Set(ctx, specs); err == nil {
 			t.Fatalf("expected error for %v", specs)
 		}
+	}
+	Init(nil)
+	if err := Set(ctx, toulmin.Specs{key, value, ttl}); err == nil {
+		t.Fatal("before Init: want error")
 	}
 }

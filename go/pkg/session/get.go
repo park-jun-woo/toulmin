@@ -13,12 +13,17 @@ import "github.com/park-jun-woo/toulmin/go/pkg/toulmin"
 // value "" and no error. A missing or mistyped input, or a model failure,
 // is returned as an error. (@error 404 is the declared not-found status;
 // the bundled memory model reports a missing key as "" rather than an error.)
+// Calling it before Init (no model configured) returns an error.
 func Get(ctx toulmin.Context, specs toulmin.Specs) error {
 	key, err := toulmin.Arg[string](ctx, specs, "key")
 	if err != nil {
 		return err
 	}
-	value, err := defaultModel.Get(toulmin.GoContext(ctx), key)
+	model, err := requireModel()
+	if err != nil {
+		return err
+	}
+	value, err := model.Get(toulmin.GoContext(ctx), key)
 	if err != nil {
 		return err
 	}

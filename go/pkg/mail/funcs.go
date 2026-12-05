@@ -22,5 +22,6 @@ in:
   to: string
   subject: string
   template-name: string
+  data: any
 `},
 }

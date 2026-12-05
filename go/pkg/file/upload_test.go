@@ -1,5 +1,5 @@
 //ff:func feature=file type=util control=sequence
-//ff:what TestUpload — stores body and outputs key; input, storage and output errors pass through
+//ff:what TestUpload — stores body and outputs key; input, storage and output errors pass through; before Init it is an error
 package file
 
 import (
@@ -36,5 +36,9 @@ func TestUpload(t *testing.T) {
 	}
 	if err := Upload(ctx, toulmin.Specs{toulmin.InSpec{Name: "key", Value: "a/b.txt/c"}, body}); err == nil {
 		t.Fatal("storage failure: want error")
+	}
+	Init(nil)
+	if err := Upload(ctx, toulmin.Specs{key, body}); err == nil {
+		t.Fatal("before Init: want error")
 	}
 }

@@ -35,7 +35,8 @@ do의 `value`는 `string`이지만 모델의 `Set`은 `value any`를 받는다. 
 | `Delete` | `key: string` | — | 키 제거. 없어도 성공 |
 
 꼴은 모두 `func(ctx toulmin.Context, specs toulmin.Specs) error`. 입력이 없거나 타입이
-틀리면, 또는 모델이 실패하면 error를 돌려주어 업무가 멈춘다. Go `context.Context`는
+틀리면, 또는 모델이 실패하면 error를 돌려주어 업무가 멈춘다. `Init` 전에(또는 `Init(nil)` 뒤에)
+부르면 panic 대신 error `"session: model not configured (call session.Init first)"`를 돌려준다. Go `context.Context`는
 `toulmin.GoContext(ctx)`로 모델에 넘긴다. `Funcs`(funcs.go)가 세 함수를 등록한다.
 
 ## 사용 예시
