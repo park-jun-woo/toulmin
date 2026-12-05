@@ -7,12 +7,14 @@ Toulmin argumentation-based rule engine for Go. Rules are Go functions. Engine b
 | Package | Description | README |
 |---|---|---|
 | `pkg/toulmin` | Core engine (Graph, Rule, Evaluate, h-Categoriser) | `pkg/toulmin/README.md` |
-| `pkg/policy` | Policy judgment (auth, IP, rate limit, net/http Guard) | `pkg/policy/README.md` |
-| `pkg/state` | State transition (Machine, Mermaid diagram) | `pkg/state/README.md` |
-| `pkg/approve` | Approval workflow (multi-step Flow) | `pkg/approve/README.md` |
-| `pkg/price` | Price judgment (DiscountSpec, Pricer) | `pkg/price/README.md` |
-| `pkg/feature` | Feature flags (Flags, rollout, net/http Require/Inject) | `pkg/feature/README.md` |
-| `pkg/moderate` | Content moderation (Classifier, 3-level action) | `pkg/moderate/README.md` |
+| `tanglstd/policy` | Policy judgment (auth, IP, rate limit, net/http Guard) | tanglstd `policy/README.md` |
+| `tanglstd/state` | State transition (Machine, Mermaid diagram) | tanglstd `state/README.md` |
+| `tanglstd/approve` | Approval workflow (multi-step Flow) | tanglstd `approve/README.md` |
+| `tanglstd/price` | Price judgment (DiscountSpec, Pricer) | tanglstd `price/README.md` |
+| `tanglstd/feature` | Feature flags (Flags, rollout, net/http Require/Inject) | tanglstd `feature/README.md` |
+| `tanglstd/moderate` | Content moderation (Classifier, 3-level action) | tanglstd `moderate/README.md` |
+
+Framework packages and TANGL runtime packages (rule/do function contract, `Funcs` registries) live in https://github.com/park-jun-woo/tanglstd, imported as `github.com/park-jun-woo/tanglstd/<package>`. Only the core `pkg/toulmin` stays here.
 
 TANGEUL (markdown policy language, `tangl` CLI) lives in its own repository: https://github.com/park-jun-woo/tangl.
 

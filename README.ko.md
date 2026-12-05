@@ -4,7 +4,7 @@
   <img src="images/toulmin.webp" alt="toulmin" width="100%">
 </p>
 
-[![version](https://img.shields.io/badge/version-0.11.2-blue)](https://github.com/park-jun-woo/toulmin/releases)
+[![version](https://img.shields.io/badge/version-0.12.0-blue)](https://github.com/park-jun-woo/toulmin/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](https://opensource.org/licenses/MIT)
 
 **if-else를 그만 중첩하라. 규칙을 선언하고, 관계를 선언하라.**
@@ -351,12 +351,14 @@ order.RunOn(logOrder).Run(notifyGraph)   // Active order → notify 그래프 Ru
 | 패키지 | 도메인 | 핵심 API |
 |---|---|---|
 | `pkg/toulmin` | 코어 엔진 | `Graph`, `EvalOption` |
-| `pkg/policy` | 접근 제어 (인증, 인가, IP, Rate limit) | `Guard` (net/http 미들웨어) |
-| `pkg/state` | 상태 전이 (FSM) | `Machine.Can`, `Mermaid()` |
-| `pkg/approve` | 다단계 결재 | `Flow.Evaluate` |
-| `pkg/price` | 할인 판정 (쿠폰, 멤버십) | `Pricer.Evaluate` |
-| `pkg/feature` | 피처 플래그 (롤아웃, 토글) | `Flags.IsEnabled` |
-| `pkg/moderate` | 콘텐츠 모더레이션 (혐오, 스팸) | `Moderator.Review` |
+| `tanglstd/policy` | 접근 제어 (인증, 인가, IP, Rate limit) | `Guard` (net/http 미들웨어) |
+| `tanglstd/state` | 상태 전이 (FSM) | `Machine.Can`, `Mermaid()` |
+| `tanglstd/approve` | 다단계 결재 | `Flow.Evaluate` |
+| `tanglstd/price` | 할인 판정 (쿠폰, 멤버십) | `Pricer.Evaluate` |
+| `tanglstd/feature` | 피처 플래그 (롤아웃, 토글) | `Flags.IsEnabled` |
+| `tanglstd/moderate` | 콘텐츠 모더레이션 (혐오, 스팸) | `Moderator.Review` |
+
+프레임워크 패키지와 TANGL 런타임 패키지(auth, cache, response, queue 등)는 별도 저장소 [github.com/park-jun-woo/tanglstd](https://github.com/park-jun-woo/tanglstd)에 있고 `github.com/park-jun-woo/tanglstd/<패키지>`로 import한다. 이 저장소에는 코어 `pkg/toulmin`만 남아 있다.
 
 프레임워크 없이 코어만 써도 된다. 위 킬러 예제처럼 직접 규칙 함수를 작성하는 게 가장 유연하다.
 

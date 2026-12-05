@@ -4,7 +4,7 @@
   <img src="images/toulmin.webp" alt="toulmin" width="100%">
 </p>
 
-[![version](https://img.shields.io/badge/version-0.11.2-blue)](https://github.com/park-jun-woo/toulmin/releases)
+[![version](https://img.shields.io/badge/version-0.12.0-blue)](https://github.com/park-jun-woo/toulmin/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](https://opensource.org/licenses/MIT)
 
 **Stop nesting if-else. Declare rules, declare relationships.**
@@ -426,12 +426,14 @@ Domain-specific frameworks built on the core. Pre-built rule functions and wrapp
 | Package | Domain | Key API |
 |---|---|---|
 | `pkg/toulmin` | Core engine | `Graph`, `EvalOption` |
-| `pkg/policy` | Access control (auth, IP, rate limit) | `Guard` (net/http middleware) |
-| `pkg/state` | State transitions (FSM) | `Machine.Can`, `Mermaid()` |
-| `pkg/approve` | Multi-step approval workflow | `Flow.Evaluate` |
-| `pkg/price` | Price judgment (coupons, membership) | `Pricer.Evaluate` |
-| `pkg/feature` | Feature flags (rollout, toggle) | `Flags.IsEnabled` |
-| `pkg/moderate` | Content moderation (hate speech, spam) | `Moderator.Review` |
+| `tanglstd/policy` | Access control (auth, IP, rate limit) | `Guard` (net/http middleware) |
+| `tanglstd/state` | State transitions (FSM) | `Machine.Can`, `Mermaid()` |
+| `tanglstd/approve` | Multi-step approval workflow | `Flow.Evaluate` |
+| `tanglstd/price` | Price judgment (coupons, membership) | `Pricer.Evaluate` |
+| `tanglstd/feature` | Feature flags (rollout, toggle) | `Flags.IsEnabled` |
+| `tanglstd/moderate` | Content moderation (hate speech, spam) | `Moderator.Review` |
+
+The framework packages and the TANGL runtime packages (auth, cache, response, queue, …) live in their own repository, [github.com/park-jun-woo/tanglstd](https://github.com/park-jun-woo/tanglstd), imported as `github.com/park-jun-woo/tanglstd/<package>`. This repository keeps only the core `pkg/toulmin`.
 
 You can use the core without any framework. Writing your own rule functions — like the killer example above — is the most flexible approach.
 
