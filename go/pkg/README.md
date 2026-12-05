@@ -27,12 +27,13 @@ ssac 런타임을 rule/do 꼴로 포팅한 패키지. TANGL에서 부를 수 있
 
 | Package | rule | do | Go API |
 |---|---|---|---|
-| `auth` | `VerifyPassword` | `HashPassword`, `GenerateResetToken`, `IssueToken`, `RefreshToken`, `CreateRefresh`, `VerifyToken`, `Logout`, `RefreshRotate` | `Configure`, `Init`, `RefreshStore`, `NewMemoryRefreshStore`, 쿠키 도우미 |
+| `auth` | `VerifyPassword` | `HashPassword`, `GenerateResetToken`, `NewOpaqueToken`, `IssueToken`, `RefreshToken`, `CreateRefresh`, `VerifyToken`, `Logout`, `RefreshRotate` | `Configure`, `Init`, `RefreshStore`, `NewMemoryRefreshStore`, 쿠키 도우미 |
 | `authz` | `Check` | — | `Init`, `Ownerships`, `OwnershipMapping` |
 | `cache` | — | `Set`, `Get`, `Delete` | `Init`, `CacheModel`, `NewMemoryCache` |
 | `session` | — | `Set`, `Get`, `Delete` | `Init`, `SessionModel`, `NewMemorySession` |
+| `client` | — | `Describe` | — |
 | `config` | — | — | `Get`, `MustGet` |
-| `crypto` | `VerifyOTP` | `Encrypt`, `Decrypt`, `GenerateOTP` | — |
+| `crypto` | `VerifyOTP` | `Encrypt`, `Decrypt`, `GenerateOTP`, `HashToken` | — |
 | `errors` | — | `Response` | `ServiceError`, `New`, `Wrap`, `WithDetails` |
 | `file` | — | `Upload`, `Download`, `Delete` | `Init`, `FileModel`, `NewLocalFile`, `NewS3File` |
 | `image` | — | `Thumbnail`, `OgImage` | — |
