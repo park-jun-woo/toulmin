@@ -6,7 +6,8 @@ import "time"
 
 // callRule runs node id's rule function with its specs. When ctx carries a
 // memo and the function has a memo key, the call goes through the memo, so
-// the same function with value-equal specs runs once per Context generation
+// the same function with value-equal resolved specs (resolvedSpecs: inputs
+// as the rule will read them now) runs once per Context generation
 // across warrants, evaluations and graphs; the recorded verdict, evidence and
 // duration are returned unchanged on a hit.
 func (ec *evalContext) callRule(id string, ctx Context) (float64, any, time.Duration, error) {
@@ -15,5 +16,5 @@ func (ec *evalContext) callRule(id string, ctx Context) (float64, any, time.Dura
 	if m == nil || key == 0 {
 		return timedCall(fn, ctx, specs)
 	}
-	return m.call(key, fn, ctx, specs)
+	return m.call(key, fn, ctx, specs, resolvedSpecs(ctx, specs))
 }

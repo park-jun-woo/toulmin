@@ -30,7 +30,7 @@ func TestRuleMemoCall(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			v, ev, dur, err := m.call(9, fn, ctx, Specs{InSpec{Name: "a", Value: "b"}})
+			v, ev, dur, err := m.call(9, fn, ctx, nil, Specs{InSpec{Name: "a", Value: "b"}})
 			results[i] = result{v, ev, dur, err}
 		}(i)
 	}

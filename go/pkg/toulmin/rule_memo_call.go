@@ -5,11 +5,12 @@ package toulmin
 import "time"
 
 // call returns the memoized result of fn(ctx, specs) for key, running fn
-// (through timedCall) only when no value-equal call is recorded. A
+// (through timedCall) only when no call with value-equal resolved specs
+// (the specs' inputs as fn will read them now) is recorded. A
 // concurrent caller of the same call waits for the first one instead of
 // running fn again. The recorded duration is the one measured when fn ran.
-func (m *ruleMemo) call(key uintptr, fn func(Context, Specs) (float64, any), ctx Context, specs Specs) (float64, any, time.Duration, error) {
-	e, owner := m.claim(key, specs)
+func (m *ruleMemo) call(key uintptr, fn func(Context, Specs) (float64, any), ctx Context, specs, resolved Specs) (float64, any, time.Duration, error) {
+	e, owner := m.claim(key, resolved)
 	if !owner {
 		<-e.done
 		return e.verdict, e.evidence, e.dur, e.err

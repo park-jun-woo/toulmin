@@ -1,5 +1,5 @@
 //ff:func feature=engine type=util control=sequence
-//ff:what TestSpecsGet — literal, ctx path, out spec of same name ignored, missing name
+//ff:what TestSpecsGet — literal, ctx path, nested CtxRef, out spec of same name ignored, missing name
 package toulmin
 
 import "testing"
@@ -13,6 +13,10 @@ func TestSpecsGet(t *testing.T) {
 	}
 	if v, ok := specs.Get(ctx, "list"); !ok || len(v.([]int)) != 1 {
 		t.Fatalf("path: %v %v", v, ok)
+	}
+	nested := Specs{InSpec{Name: "opts", Value: map[string]any{"ids": []any{CtxRef{Path: []string{"exam-list"}}}}}}
+	if v, ok := nested.Get(ctx, "opts"); !ok || len(v.(map[string]any)["ids"].([]any)[0].([]int)) != 1 {
+		t.Fatalf("nested ref: %v %v", v, ok)
 	}
 	if _, ok := specs.Get(ctx, "none"); ok {
 		t.Fatal("missing name found")
